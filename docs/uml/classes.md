@@ -1,4 +1,4 @@
-# Implemented classes — Day 1
+# Implemented classes — Day 2
 
 ```mermaid
 classDiagram
@@ -6,21 +6,38 @@ classDiagram
     Question <|-- TrueFalseQuestion
     Question --> Topic
     QuestionBank o-- Question
-    Main ..> JFrame
+    Main ..> MainFrame
+    MainFrame *-- PracticePanel
+    PracticePanel --> TutorEngine
+    PracticePanel --> StudentProfile
+    TutorEngine --> QuestionBank
+    TutorEngine --> StudentProfile
+    StudentProfile *-- Attempt
+    StudentProfile ..> TopicProgress
+    Attempt --> Confidence
+    Attempt --> Topic
     class Question {
         <<abstract>>
-        +getId() String
-        +getTopic() Topic
+        +isValidAnswer(String) boolean
         +checkAnswer(String) boolean
         +getCorrectAnswer() String
     }
-    class QuestionBank {
-        +createDefault() QuestionBank
-        +getAll() List~Question~
-        +getById(String) Optional~Question~
-        +getByTopic(Topic) List~Question~
+    class TutorEngine {
+        +startAll()
+        +startTopic(Topic)
+        +getCurrentQuestion() Optional~Question~
+        +submitAnswer(String, Confidence) Attempt
+        +nextQuestion()
+    }
+    class StudentProfile {
+        +recordAttempt(Attempt)
+        +getAttemptHistory() List~Attempt~
+        +getTopicProgress(Topic) TopicProgress
+        +getOverallProgress() TopicProgress
     }
 ```
 
-Only implemented classes are shown. The Swing entry point is not connected to
-the bank yet. Student attempts, tutoring logic, and storage are future work.
+The engine validates before recording and blocks duplicate submission in a round.
+TopicProgress is a derived immutable snapshot. Attempt history is the single
+source of truth. Switching topic or restarting preserves in-memory history.
+No persistence, adaptive selection, hints, or mistake-review workflow exists yet.

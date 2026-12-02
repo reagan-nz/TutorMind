@@ -33,6 +33,14 @@ public final class MultipleChoiceQuestion extends Question {
     }
 
     @Override
+    public boolean isValidAnswer(String answer) {
+        if (answer == null) return false;
+        String normalized = answer.strip().toUpperCase(Locale.ROOT);
+        return normalized.length() == 1 && normalized.charAt(0) >= 'A'
+                && normalized.charAt(0) < 'A' + options.size();
+    }
+
+    @Override
     public String getCorrectAnswer() {
         return String.valueOf((char) ('A' + correctOptionIndex));
     }

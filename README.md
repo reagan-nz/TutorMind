@@ -4,18 +4,23 @@ A Java Swing program for practicing OOP concepts through topic-based exercises a
 
 ## Current scope
 
-Maven project skeleton, Swing welcome window, and immutable question models:
-`Question`, `MultipleChoiceQuestion`, `TrueFalseQuestion`, and `Topic`.
-`QuestionBank` provides ID/topic lookup and 10 built-in Java OOP questions
-(two per topic, covering both question types). The bank rejects duplicate IDs
-and exposes immutable lists. Unknown IDs return an empty `Optional`.
-Practice flow, progress tracking, and storage are not implemented yet.
+- Immutable question hierarchy, five topics, and a 10-question in-memory bank.
+- Swing practice: choose a topic, select an answer and confidence, submit, see
+  correctness/explanation, and continue to the next question.
+- Immutable attempt records and history-derived overall/topic statistics,
+  including mistakes made with VERY_SURE confidence.
+- One submission per question in a round; missing/invalid answers are not recorded.
+  Restarting or changing topic preserves history and starts a fresh round.
 
-Multiple-choice responses use option labels A-Z (case-insensitive), with a
-zero-based correct option index in the constructor. True/false responses accept
-only `true` or `false` (case-insensitive). Surrounding whitespace is ignored.
-Missing or invalid responses return false; the future UI must validate responses
-before recording attempts. Question metadata is required and nonblank.
+Progress is in memory for the current app session only. Closing the app loses
+history. Hints, adaptive selection, mistake review, and file persistence are not
+implemented yet. Topic rounds are sequential; all-topic rounds contain 10 questions.
+Repeated practice counts as additional attempts, not additional unique questions.
+
+Multiple-choice responses use labels A-Z; true/false responses use `true`/`false`.
+Case and surrounding whitespace are normalized by the engine. Question metadata
+is required and nonblank. Accuracy uses all valid attempts in this session;
+no attempts is shown as “No attempts yet,” not as a measured zero score.
 
 ## Requirements
 
@@ -40,17 +45,29 @@ mvn clean verify
 java -jar target/tutormind-0.1.0-SNAPSHOT.jar
 ```
 
-A window titled **TutorMind** displays **Welcome to TutorMind**.
-Close the window to exit. This application requires a graphical environment.
+A window titled **TutorMind** opens the practice screen. Select a topic (or
+All topics), an answer, and a confidence level, then click **Submit answer**.
+Read the feedback and click **Next question**. After a round ends, choose a topic
+or click **Restart round**. Closing the window exits; progress is not saved yet.
+This application requires a graphical environment.
+
+Run automated tests without a display:
+
+```sh
+mvn -Djava.awt.headless=true test
+```
+
+Panel interaction tests run on Swing's event dispatch thread without a JFrame.
+Actual frame rendering is checked separately on a graphical desktop.
 
 ## Layout
 
 ```text
 src/main/java/tutormind/
   Main.java     Application entry point
-  model/        Question hierarchy and topics
-  core/         In-memory question bank
-  ui/           Future Swing screens
+  model/        Questions, attempts, confidence, profile, statistics
+  core/         Question bank and practice engine
+  ui/           Practice panel and main frame
   storage/      Future file persistence
 docs/uml/       Future UML diagrams
 ```
@@ -61,14 +78,13 @@ no empty business classes are created in advance.
 ## Five-day plan
 
 1. **Completed:** setup, question hierarchy, 10-question bank, and model/bank tests.
-2. Attempts, confidence, derived topic statistics, and basic Swing practice with feedback.
+2. **Completed:** attempts, confidence, derived topic statistics, and basic Swing practice with feedback.
 3. Hints, weak-topic selection, mistake review, and progress view.
 4. File save/load, integration checks, UML, and documentation.
 5. User acceptance review and essential fixes.
 
 This is a delivery plan, not an assertion that effort or completion can be
-measured as exactly 20% per day. The current GUI still shows only the welcome
-window; question-bank behavior is validated through tests.
+measured as exactly 20% per day.
 
 Keep commits small and based on completed work. Do not upload student IDs,
 private correspondence, credentials, or personal materials.

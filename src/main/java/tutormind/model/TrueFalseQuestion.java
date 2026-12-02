@@ -15,6 +15,12 @@ public final class TrueFalseQuestion extends Question {
     }
 
     @Override
+    public boolean isValidAnswer(String answer) {
+        return answer != null && (answer.strip().equalsIgnoreCase("true")
+                || answer.strip().equalsIgnoreCase("false"));
+    }
+
+    @Override
     public String getCorrectAnswer() {
         return Boolean.toString(correctAnswer);
     }

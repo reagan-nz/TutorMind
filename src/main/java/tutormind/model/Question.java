@@ -35,5 +35,7 @@ public abstract class Question {
     /** Invalid or missing responses return false; callers validate before recording attempts. */
     public abstract boolean checkAnswer(String answer);
 
+    public abstract boolean isValidAnswer(String answer);
+
     public abstract String getCorrectAnswer();
 }
