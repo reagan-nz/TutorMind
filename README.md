@@ -2,11 +2,17 @@
 
 A Java Swing program for practicing OOP concepts through topic-based exercises and mistake review.
 
-## Milestone 0
+## Current scope
 
-This initial commit contains only the Maven project skeleton and a welcome window.
-Question models, practice logic, progress tracking, and storage are not implemented yet.
-There are no business classes or automated business tests in this milestone.
+Maven project skeleton, Swing welcome window, and immutable question models:
+`Question`, `MultipleChoiceQuestion`, `TrueFalseQuestion`, and `Topic`.
+Practice flow, progress tracking, and storage are not implemented yet.
+
+Multiple-choice responses use option labels A-Z (case-insensitive), with a
+zero-based correct option index in the constructor. True/false responses accept
+only `true` or `false` (case-insensitive). Surrounding whitespace is ignored.
+Missing or invalid responses return false; the future UI must validate responses
+before recording attempts. Question metadata is required and nonblank.
 
 ## Requirements
 
@@ -39,7 +45,7 @@ Close the window to exit. This application requires a graphical environment.
 ```text
 src/main/java/tutormind/
   Main.java     Application entry point
-  model/        Future domain objects
+  model/        Question hierarchy and topics
   core/         Future practice logic
   ui/           Future Swing screens
   storage/      Future file persistence
@@ -49,11 +55,17 @@ docs/uml/       Future UML diagrams
 The reserved directories contain `.gitkeep` placeholders so Git preserves them;
 no empty business classes are created in advance.
 
-## Development and course use
+## Eight-day plan
 
-Keep changes small and commit actual completed work. This skeleton was generated
-with AI assistance; it must not be represented as independently authored work.
-Follow the course's AI-use and disclosure rules, and review and understand the code
-before using it for coursework. Course-specific AI permission has not been verified.
-Do not upload student IDs, private correspondence, proposals containing personal
-information, credentials, or other personal materials. No license is added yet.
+1. Project setup, question hierarchy, and model tests.
+2. Question bank and a small reviewed OOP question set.
+3. Attempts, confidence, and derived topic statistics.
+4. Basic Swing practice flow and answer feedback.
+5. Hints, weak-topic selection, and mistake review.
+6. File save/load and progress view.
+7. Integration checks, UML, and documentation.
+8. User acceptance review and essential fixes.
+
+This is a sequencing plan, not a claim that each day is equal effort.
+Keep commits small and based on completed work. Do not upload student IDs,
+private correspondence, credentials, or personal materials.
