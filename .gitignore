@@ -1,0 +1,22 @@
+# Build output
+/target/
+*.class
+
+# IDE settings
+/.idea/
+*.iml
+/.vscode/
+/.classpath
+/.project
+/.settings/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local credentials and private materials (never commit)
+.env
+.env.*
+!.env.example
+/private/
+/personal/
