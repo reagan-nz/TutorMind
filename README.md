@@ -6,6 +6,9 @@ A Java Swing program for practicing OOP concepts through topic-based exercises a
 
 Maven project skeleton, Swing welcome window, and immutable question models:
 `Question`, `MultipleChoiceQuestion`, `TrueFalseQuestion`, and `Topic`.
+`QuestionBank` provides ID/topic lookup and 10 built-in Java OOP questions
+(two per topic, covering both question types). The bank rejects duplicate IDs
+and exposes immutable lists. Unknown IDs return an empty `Optional`.
 Practice flow, progress tracking, and storage are not implemented yet.
 
 Multiple-choice responses use option labels A-Z (case-insensitive), with a
@@ -46,7 +49,7 @@ Close the window to exit. This application requires a graphical environment.
 src/main/java/tutormind/
   Main.java     Application entry point
   model/        Question hierarchy and topics
-  core/         Future practice logic
+  core/         In-memory question bank
   ui/           Future Swing screens
   storage/      Future file persistence
 docs/uml/       Future UML diagrams
@@ -55,17 +58,17 @@ docs/uml/       Future UML diagrams
 The reserved directories contain `.gitkeep` placeholders so Git preserves them;
 no empty business classes are created in advance.
 
-## Eight-day plan
+## Five-day plan
 
-1. Project setup, question hierarchy, and model tests.
-2. Question bank and a small reviewed OOP question set.
-3. Attempts, confidence, and derived topic statistics.
-4. Basic Swing practice flow and answer feedback.
-5. Hints, weak-topic selection, and mistake review.
-6. File save/load and progress view.
-7. Integration checks, UML, and documentation.
-8. User acceptance review and essential fixes.
+1. **Completed:** setup, question hierarchy, 10-question bank, and model/bank tests.
+2. Attempts, confidence, derived topic statistics, and basic Swing practice with feedback.
+3. Hints, weak-topic selection, mistake review, and progress view.
+4. File save/load, integration checks, UML, and documentation.
+5. User acceptance review and essential fixes.
 
-This is a sequencing plan, not a claim that each day is equal effort.
+This is a delivery plan, not an assertion that effort or completion can be
+measured as exactly 20% per day. The current GUI still shows only the welcome
+window; question-bank behavior is validated through tests.
+
 Keep commits small and based on completed work. Do not upload student IDs,
 private correspondence, credentials, or personal materials.
