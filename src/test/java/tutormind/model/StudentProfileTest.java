@@ -44,4 +44,31 @@ class StudentProfileTest {
         assertThrows(IllegalArgumentException.class, () -> new TopicProgress(1, 1, 1));
         assertThrows(IllegalArgumentException.class, () -> new TopicProgress(-1, 0, 0));
     }
+
+    @Test
+    void reviewStateIsDerivedInOrderAndHistoryRemainsUntouched() {
+        StudentProfile p = new StudentProfile();
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "false", false, Confidence.NOT_SURE));
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "false", false, Confidence.NOT_SURE));
+        p.recordAttempt(new Attempt("B", Topic.ENCAPSULATION, "A", false, Confidence.NOT_SURE));
+        var snapshot = p.getReviewQuestionIds();
+        assertEquals(java.util.List.of("A", "B"), snapshot);
+        assertThrows(UnsupportedOperationException.class, snapshot::clear);
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "true", true, Confidence.NOT_SURE, true, true));
+        assertEquals(java.util.List.of("A", "B"), p.getReviewQuestionIds());
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "true", true, Confidence.NOT_SURE, false, true));
+        assertEquals(java.util.List.of("B"), p.getReviewQuestionIds());
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "false", false, Confidence.NOT_SURE));
+        assertEquals(java.util.List.of("B", "A"), p.getReviewQuestionIds());
+        assertEquals(java.util.List.of("A", "B"), snapshot);
+        assertEquals(6, p.getAttemptHistory().size());
+    }
+
+    @Test
+    void hintedCorrectAnswerDoesNotCreateANewMistake() {
+        StudentProfile p = new StudentProfile();
+        p.recordAttempt(new Attempt("A", Topic.INHERITANCE, "true", true, Confidence.NOT_SURE, true, false));
+        assertTrue(p.getReviewQuestionIds().isEmpty());
+        assertEquals(new TopicProgress(1, 1, 0), p.getOverallProgress());
+    }
 }

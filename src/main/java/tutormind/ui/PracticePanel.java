@@ -14,6 +14,10 @@ public final class PracticePanel extends JPanel {
     private final TutorEngine engine;
     private final StudentProfile profile;
     private final JComboBox<Object> topic = new JComboBox<>();
+    private final JComboBox<String> mode = new JComboBox<>(
+            new String[]{"Standard practice", "Weak topics first", "Mistake review"});
+    private final JButton hint = new JButton("Show hint");
+    private final JTextArea hintText = textArea(2);
     private final JComboBox<Confidence> confidence = new JComboBox<>(Confidence.values());
     private final JTextArea prompt = textArea(4);
     private final JTextArea feedback = textArea(4);
@@ -33,6 +37,10 @@ public final class PracticePanel extends JPanel {
         topic.addItem("All topics");
         for (Topic value : Topic.values()) topic.addItem(value);
         topic.setName("topic");
+        mode.setName("mode");
+        mode.setToolTipText("Weak mode uses all topics: unseen first, then lower accuracy. Restart to refresh order.");
+        hint.setName("hint");
+        hintText.setName("hintText");
         confidence.setName("confidence");
         submit.setName("submit");
         next.setName("next");
@@ -48,7 +56,13 @@ public final class PracticePanel extends JPanel {
         JButton restart = new JButton("Restart round");
         restart.setName("restart");
         filters.add(restart);
-        header.add(filters, BorderLayout.CENTER);
+        JPanel controls = new JPanel(new GridLayout(0, 1));
+        JPanel modes = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        modes.add(new JLabel("Mode:"));
+        modes.add(mode);
+        controls.add(modes);
+        controls.add(filters);
+        header.add(controls, BorderLayout.CENTER);
         header.add(position, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
 
@@ -56,6 +70,10 @@ public final class PracticePanel extends JPanel {
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         content.add(prompt);
         content.add(answers);
+        JPanel hintActions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
+        hintActions.add(hint);
+        content.add(hintActions);
+        content.add(hintText);
         JPanel actions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         actions.add(new JLabel("Confidence:"));
         actions.add(confidence);
@@ -74,6 +92,11 @@ public final class PracticePanel extends JPanel {
         summary.add(progress);
         add(summary, BorderLayout.SOUTH);
 
+        mode.addActionListener(e -> startRound());
+        hint.addActionListener(e -> {
+            hintText.setText(engine.showHint());
+            hint.setEnabled(false);
+        });
         topic.addActionListener(e -> startRound());
         restart.addActionListener(e -> startRound());
         submit.addActionListener(e -> submit());
@@ -93,7 +116,13 @@ public final class PracticePanel extends JPanel {
 
     private void startRound() {
         Object selected = topic.getSelectedItem();
-        if (selected instanceof Topic value) engine.startTopic(value);
+        boolean weak = mode.getSelectedIndex() == 1;
+        topic.setEnabled(!weak);
+        if (weak) engine.startWeakTopics();
+        else if (mode.getSelectedIndex() == 2) {
+            if (selected instanceof Topic value) engine.startReview(value);
+            else engine.startReview();
+        } else if (selected instanceof Topic value) engine.startTopic(value);
         else engine.startAll();
         showQuestion();
     }
@@ -105,12 +134,16 @@ public final class PracticePanel extends JPanel {
         confidence.setSelectedItem(Confidence.NOT_SURE);
         confidence.setEnabled(true);
         feedback.setText("");
+        hintText.setText("");
         next.setEnabled(false);
         var current = engine.getCurrentQuestion();
         submit.setEnabled(current.isPresent());
+        hint.setEnabled(current.isPresent());
         if (current.isEmpty()) {
             position.setText("Round complete · " + engine.getRoundSize() + " questions");
-            prompt.setText("No more questions in this round. Choose a topic or restart to practice again.");
+            prompt.setText(engine.isReviewMode()
+                    ? "No more pending mistakes in this round. Restart review to refresh the list, or choose another mode."
+                    : "No more questions in this round. Choose a topic or restart to practice again.");
             confidence.setEnabled(false);
         } else {
             Question q = current.orElseThrow();
@@ -146,6 +179,7 @@ public final class PracticePanel extends JPanel {
         feedback.setText((attempt.correct() ? "Correct!" : "Incorrect. Correct answer: " + q.getCorrectAnswer())
                 + "\n" + q.getExplanation());
         submit.setEnabled(false);
+        hint.setEnabled(false);
         next.setEnabled(true);
         confidence.setEnabled(false);
         choices.forEach(choice -> choice.setEnabled(false));

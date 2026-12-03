@@ -72,4 +72,51 @@ class PracticePanelTest {
             assertFalse(find(panel, "next").isEnabled());
         });
     }
+
+    @Test
+    void hintAndReviewFlowTracksFlagsAndClearsOnlyIndependentSuccess() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StudentProfile profile = new StudentProfile();
+            PracticePanel panel = new PracticePanel(QuestionBank.createDefault(), profile);
+            click(panel, "hint");
+            assertFalse(find(panel, "hint").isEnabled());
+            assertFalse(((JTextArea) find(panel, "hintText")).getText().isBlank());
+            assertTrue(profile.getAttemptHistory().isEmpty());
+            click(panel, "answer-A"); click(panel, "submit");
+            assertTrue(profile.getAttemptHistory().get(0).usedHint());
+            assertFalse(find(panel, "hint").isEnabled());
+            ((JComboBox<?>) find(panel, "mode")).setSelectedItem("Mistake review");
+            assertTrue(((JTextArea) find(panel, "hintText")).getText().isEmpty());
+            click(panel, "hint"); click(panel, "answer-B"); click(panel, "submit");
+            assertTrue(profile.getAttemptHistory().get(1).reviewMode());
+            assertEquals(List.of("ENC-01"), profile.getReviewQuestionIds());
+            click(panel, "next");
+            assertFalse(find(panel, "submit").isEnabled());
+            assertFalse(find(panel, "hint").isEnabled());
+            click(panel, "restart");
+            click(panel, "answer-B"); click(panel, "submit");
+            assertTrue(profile.getReviewQuestionIds().isEmpty());
+            click(panel, "restart");
+            assertFalse(find(panel, "submit").isEnabled());
+            assertEquals(3, profile.getAttemptHistory().size());
+        });
+    }
+
+    @Test
+    void weakModeDisablesTopicAndRestoresItWhenLeaving() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StudentProfile profile = new StudentProfile();
+            PracticePanel panel = new PracticePanel(QuestionBank.createDefault(), profile);
+            ((JComboBox<?>) find(panel, "topic")).setSelectedItem(Topic.INHERITANCE);
+            ((JComboBox<?>) find(panel, "mode")).setSelectedItem("Weak topics first");
+            assertFalse(find(panel, "topic").isEnabled());
+            click(panel, "hint");
+            ((JComboBox<?>) find(panel, "mode")).setSelectedItem("Standard practice");
+            assertTrue(find(panel, "topic").isEnabled());
+            assertTrue(((JTextArea) find(panel, "hintText")).getText().isEmpty());
+            assertTrue(profile.getAttemptHistory().isEmpty());
+            ((JComboBox<?>) find(panel, "mode")).setSelectedItem("Mistake review");
+            assertFalse(find(panel, "submit").isEnabled());
+        });
+    }
 }

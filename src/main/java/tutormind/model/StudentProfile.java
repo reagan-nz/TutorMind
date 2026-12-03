@@ -2,6 +2,7 @@ package tutormind.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Objects;
 
 /** Attempt history is the only source of truth for progress. */
@@ -20,6 +21,16 @@ public final class StudentProfile {
     }
 
     public TopicProgress getOverallProgress() { return summarize(attempts); }
+
+    /** A mistake stays pending until a later correct answer without a hint. */
+    public List<String> getReviewQuestionIds() {
+        LinkedHashSet<String> pending = new LinkedHashSet<>();
+        for (Attempt attempt : attempts) {
+            if (!attempt.correct()) pending.add(attempt.questionId());
+            else if (!attempt.usedHint()) pending.remove(attempt.questionId());
+        }
+        return List.copyOf(pending);
+    }
 
     private TopicProgress summarize(List<Attempt> history) {
         int correct = 0;
