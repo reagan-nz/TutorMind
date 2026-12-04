@@ -16,14 +16,16 @@ A Java Swing program for practicing OOP concepts through topic-based exercises a
 - One submission per question in a round; missing/invalid answers are not recorded.
   Restarting or changing topic preserves history and starts a fresh round.
 
-Progress is in memory for the current app session only. Closing the app loses
-history. File persistence is not implemented yet. Standard topic rounds are
+Use **Save progress** to save attempt history to a local `.tutormind` file and
+**Load progress** to reopen it. Saving/loading is manual; there is no auto-save or
+auto-load. The status bar shows the selected filename and unsaved changes. Closing
+with unsaved attempts offers Save / Discard / Cancel. Standard topic rounds are
 sequential; standard all-topic rounds contain 10 questions.
 Repeated practice counts as additional attempts, not additional unique questions.
 
 Multiple-choice responses use labels A-Z; true/false responses use `true`/`false`.
 Case and surrounding whitespace are normalized by the engine. Question metadata
-is required and nonblank. Accuracy uses all valid attempts in this session;
+is required and nonblank. Accuracy uses all loaded and current valid attempts;
 no attempts is shown as “No attempts yet,” not as a measured zero score.
 
 ## Tutoring rules
@@ -32,7 +34,7 @@ no attempts is shown as “No attempts yet,” not as a measured zero score.
   historical accuracy. Ties use fewer attempts, then Topic enum order. Each topic's
   questions retain bank order. This mode uses all topics, so the Topic picker is
   disabled. The order is computed at round start and remains fixed until restart;
-  each bank question appears once per round. This is a deterministic rule, not AI.
+  each bank question appears once per round. The ordering is deterministic.
 - **Mistake review:** a wrong answer puts the question ID in a derived pending set.
   A later correct answer without a hint removes it, in any mode. Hinted success
   keeps an existing mistake pending; hinted success alone does not create one.
@@ -78,7 +80,11 @@ Read the feedback and click **Next question**. After a round ends, choose a topi
 or click **Restart round**. Select a practice mode for weak-topic or mistake
 review rounds. Click **Show hint** before submitting when needed. Use the
 **Progress** tab for the detailed history and statistics; switching tabs preserves
-the current question. Closing the window exits; progress is not saved yet.
+the current question. Use **Save progress** before exiting, then **Load progress**
+in a later run. Loading replaces history rather than merging it and starts a new
+round in the selected mode; statistics and pending mistakes are recalculated.
+You must confirm before replacing unsaved history or overwriting a saved file.
+A failed/canceled load leaves the current history and round intact.
 This application requires a graphical environment.
 
 Run automated tests without a display:
@@ -90,6 +96,30 @@ mvn -Djava.awt.headless=true test
 Panel interaction tests run on Swing's event dispatch thread without a JFrame.
 Actual frame rendering is checked separately on a graphical desktop.
 
+## Save-file behavior
+
+- Files store only chronological attempts (question ID, topic, answer, correctness,
+  confidence, hint flag, review flag), not a profile name or personal information.
+- Round position, unsubmitted selections, shown-but-unsubmitted hints, and practice
+  mode are not stored. Loading restarts the currently selected mode and topic.
+- Version 1 uses a UTF-8 tab-separated format with a header and an end/count marker.
+  Unknown versions, incomplete files, invalid fields, unknown IDs, mismatched topics,
+  and correctness inconsistent with the current question bank are rejected as a whole.
+- Loading does not merge, repair, or silently skip invalid records. No current history
+  or save baseline changes unless the entire file passes validation.
+- Limits: 1 MiB and 10,000 attempts per file. Files with invalid UTF-8 are rejected.
+- Save writes a temporary file in the destination directory and then atomically
+  replaces the selected file. If the filesystem does not support atomic replacement,
+  save reports a failure instead of falling back to an unsafe overwrite. The directory
+  must exist and be writable. Previous save status is retained on failure.
+- `.tutormind` files and interrupted save temporary files are ignored by Git.
+  Do not put personal information into them or commit learning history.
+- File validation checks consistency, not authenticity or encryption. The data is
+  plain text; this is a small local course application, not a multi-user storage system.
+
+See [acceptance checks](docs/acceptance.md) for the Day 5 walkthrough and
+[storage format](docs/storage-format.md) for field details.
+
 ## Layout
 
 ```text
@@ -98,7 +128,7 @@ src/main/java/tutormind/
   model/        Questions, attempts, confidence, profile, statistics
   core/         Question bank and practice engine
   ui/           Practice panel, progress panel, and main frame
-  storage/      Future file persistence
+  storage/      Validated, versioned local attempt-history files
 docs/uml/       Future UML diagrams
 ```
 
@@ -110,7 +140,7 @@ no empty business classes are created in advance.
 1. **Completed:** setup, question hierarchy, 10-question bank, and model/bank tests.
 2. **Completed:** attempts, confidence, derived topic statistics, and basic Swing practice with feedback.
 3. **Completed:** hints, weak-topic selection, mistake review, and progress view.
-4. File save/load, integration checks, UML, and documentation.
+4. **Completed:** file save/load, integration checks, UML, and documentation.
 5. User acceptance review and essential fixes.
 
 This is a delivery plan, not an assertion that effort or completion can be

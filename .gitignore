@@ -20,3 +20,7 @@ Thumbs.db
 !.env.example
 /private/
 /personal/
+
+# Local learning history and interrupted save files
+*.tutormind
+.tutormind-*.tmp

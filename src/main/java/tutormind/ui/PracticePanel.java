@@ -13,6 +13,7 @@ import tutormind.model.*;
 public final class PracticePanel extends JPanel {
     private final TutorEngine engine;
     private final StudentProfile profile;
+    private final Runnable onAttempt;
     private final JComboBox<Object> topic = new JComboBox<>();
     private final JComboBox<String> mode = new JComboBox<>(
             new String[]{"Standard practice", "Weak topics first", "Mistake review"});
@@ -30,7 +31,12 @@ public final class PracticePanel extends JPanel {
     private final JButton next = new JButton("Next question");
 
     public PracticePanel(QuestionBank bank, StudentProfile profile) {
+        this(bank, profile, () -> { });
+    }
+
+    public PracticePanel(QuestionBank bank, StudentProfile profile, Runnable onAttempt) {
         super(new BorderLayout(12, 12));
+        this.onAttempt = java.util.Objects.requireNonNull(onAttempt, "onAttempt");
         this.profile = profile;
         this.engine = new TutorEngine(bank, profile);
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
@@ -88,7 +94,7 @@ public final class PracticePanel extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
         JPanel summary = new JPanel(new BorderLayout());
-        summary.setBorder(BorderFactory.createTitledBorder("Progress — current app session (not saved)"));
+        summary.setBorder(BorderFactory.createTitledBorder("Progress — all loaded and current attempts"));
         summary.add(progress);
         add(summary, BorderLayout.SOUTH);
 
@@ -126,6 +132,9 @@ public final class PracticePanel extends JPanel {
         else engine.startAll();
         showQuestion();
     }
+
+    /** A loaded profile invalidates the previous round's submission and hint state. */
+    public void resetAfterLoad() { startRound(); }
 
     private void showQuestion() {
         for (JRadioButton choice : choices) group.remove(choice);
@@ -184,6 +193,7 @@ public final class PracticePanel extends JPanel {
         confidence.setEnabled(false);
         choices.forEach(choice -> choice.setEnabled(false));
         updateProgress();
+        onAttempt.run();
     }
 
     private void updateProgress() {

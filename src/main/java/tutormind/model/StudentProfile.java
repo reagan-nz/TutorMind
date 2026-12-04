@@ -13,6 +13,13 @@ public final class StudentProfile {
         attempts.add(Objects.requireNonNull(attempt, "attempt"));
     }
 
+    /** Validate the full replacement before touching the current history. */
+    public void replaceAttempts(List<Attempt> history) {
+        List<Attempt> replacement = List.copyOf(history);
+        attempts.clear();
+        attempts.addAll(replacement);
+    }
+
     public List<Attempt> getAttemptHistory() { return List.copyOf(attempts); }
 
     public TopicProgress getTopicProgress(Topic topic) {

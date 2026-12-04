@@ -71,4 +71,21 @@ class StudentProfileTest {
         assertTrue(p.getReviewQuestionIds().isEmpty());
         assertEquals(new TopicProgress(1, 1, 0), p.getOverallProgress());
     }
+
+    @Test
+    void replacementValidatesBeforeClearingAndCopiesCallerData() {
+        StudentProfile profile = new StudentProfile();
+        Attempt original = new Attempt("A", Topic.INHERITANCE, "true", true, Confidence.NOT_SURE);
+        profile.recordAttempt(original);
+        assertThrows(NullPointerException.class, () -> profile.replaceAttempts(null));
+        assertThrows(NullPointerException.class,
+                () -> profile.replaceAttempts(java.util.Arrays.asList(original, null)));
+        assertEquals(java.util.List.of(original), profile.getAttemptHistory());
+        var input = new java.util.ArrayList<>(java.util.List.of(original));
+        profile.replaceAttempts(input);
+        input.clear();
+        assertEquals(java.util.List.of(original), profile.getAttemptHistory());
+        profile.replaceAttempts(java.util.List.of());
+        assertTrue(profile.getAttemptHistory().isEmpty());
+    }
 }

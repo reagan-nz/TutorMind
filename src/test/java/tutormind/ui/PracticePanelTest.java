@@ -119,4 +119,28 @@ class PracticePanelTest {
             assertFalse(find(panel, "submit").isEnabled());
         });
     }
+
+    @Test
+    void loadedHistoryRefreshesCurrentModeAndResetsSubmissionAndHintState() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StudentProfile profile = new StudentProfile();
+            int[] notifications = {0};
+            PracticePanel panel = new PracticePanel(QuestionBank.createDefault(), profile, () -> notifications[0]++);
+            click(panel, "hint"); click(panel, "answer-A"); click(panel, "submit");
+            assertEquals(1, notifications[0]);
+            profile.replaceAttempts(List.of(new Attempt("INH-01", Topic.INHERITANCE,
+                    "A", false, Confidence.VERY_SURE)));
+            ((JComboBox<?>) find(panel, "mode")).setSelectedItem("Mistake review");
+            click(panel, "hint");
+            panel.resetAfterLoad();
+            assertTrue(((JTextArea) find(panel, "hintText")).getText().isEmpty());
+            assertTrue(find(panel, "submit").isEnabled());
+            assertFalse(find(panel, "next").isEnabled());
+            assertEquals(1, notifications[0]);
+            click(panel, "answer-B"); click(panel, "submit");
+            assertEquals(2, notifications[0]);
+            assertFalse(profile.getAttemptHistory().get(1).usedHint());
+            assertTrue(profile.getReviewQuestionIds().isEmpty());
+        });
+    }
 }

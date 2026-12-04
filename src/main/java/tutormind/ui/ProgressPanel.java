@@ -43,7 +43,7 @@ public final class ProgressPanel extends JPanel {
         tables.add(topicScroll);
         tables.add(historyScroll);
         add(tables, BorderLayout.CENTER);
-        add(new JLabel("All valid attempts count toward accuracy, including hints and review. Not saved yet."),
+        add(new JLabel("Accuracy includes hint/review attempts. Save progress manually."),
                 BorderLayout.SOUTH);
         refresh();
     }
