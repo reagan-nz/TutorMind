@@ -1,0 +1,56 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam backgroundColor white
+skinparam ArrowColor #354052
+skinparam sequenceMessageAlign center
+title SD-02 — diagnostic gate, resume and completion (UC-02)
+actor Student
+participant PracticePanel as UI
+participant LearningPlan as Plan
+participant TutorEngine as Engine
+participant StudentProfile as Profile
+participant MainFrame as Frame
+UI -> Plan : diagnosticComplete()
+Plan -> Profile : getAttemptHistory()
+Profile --> Plan : chronological attempts
+Plan -> Plan : diagnosticQuestions(): first 2 per Topic\nremainingDiagnostic(): exclude diagnostic=true IDs
+Plan --> UI : complete / incomplete
+alt diagnostic incomplete
+  UI -> Engine : startDiagnostic()
+  Engine -> Plan : remainingDiagnostic()
+  Plan --> Engine : remaining fixed question IDs
+  Engine -> Engine : start(snapshot, false); diagnosticMode = true
+  UI -> UI : disable mode, topic, restart, recommended and hint
+  loop each remaining diagnostic question
+    Student -> UI : select answer + Confidence; Submit
+    UI -> Engine : submitAnswer(answer, confidence)
+    ref over Engine, Profile : SD-03 — validate, grade and record one Attempt\nwith diagnostic=true, usedHint=false, reviewMode=false
+    Engine --> UI : Attempt
+    UI -> UI : show "Answer recorded"; disable duplicate submit
+    UI -> Frame : onAttempt callback -> saveNow()
+    ref over Frame : SD-06 — automatic save; report any failure
+    alt all diagnostic IDs now answered
+      UI -> Engine : nextQuestion()
+      UI -> UI : showQuestion()
+      UI -> Plan : diagnosticSummary()
+      Plan --> UI : fixed first-assessment scores by Topic
+      UI -> UI : show results; unlock normal practice controls
+    else more diagnostic questions remain
+      Student -> UI : Next question
+      UI -> Engine : nextQuestion()
+      UI -> UI : showQuestion(); no hints
+    end
+  end
+else diagnostic already complete on opening
+  UI -> Engine : startRecommended()
+  ref over UI, Engine : SD-04 — recommendation snapshot and visible reasons
+end
+note over UI, Profile
+  Only submissions are persisted. Reopening resumes the next missing diagnostic ID;
+  unsent selections are not restored. Diagnostic feedback is deferred to results.
+  This diagnostic exception differs from the Proposal's general immediate-feedback wording.
+end note
+@enduml

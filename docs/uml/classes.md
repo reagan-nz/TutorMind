@@ -1,5 +1,39 @@
 # Implemented learning-loop classes
 
+![Full UML class diagram](classes.svg)
+
+[Editable PlantUML](classes.puml). Open the SVG directly to zoom. It covers all
+19 top-level application types plus nested `LearningPlan.Recommendation`; JFrame
+and JPanel are explicitly marked as external Swing types. Constructors, routine
+widget fields and implicit record accessors are omitted where noted.
+
+## Responsibilities
+
+| Package / type | Responsibility |
+|---|---|
+| `tutormind.Main` | Start the frame on Swing's event thread; report startup I/O failure. |
+| `model.Question` | Immutable shared question definition and abstract validation/grading contract. |
+| `model.MultipleChoiceQuestion` | Immutable choices, A-Z answer-label validation and grading. |
+| `model.TrueFalseQuestion` | Strict true/false answer validation and grading. |
+| `model.Topic` | The five supported OOP topics. |
+| `model.Confidence` | Three learner-reported confidence levels. |
+| `model.Attempt` | Immutable submission, outcome, confidence and hint/review/diagnostic flags. |
+| `model.TopicProgress` | Immutable derived counts and accuracy calculation. |
+| `model.StudentProfile` | Encapsulate history; derive statistics and pending-review IDs. |
+| `core.QuestionBank` | Manage local questions, ID lookup, Topic filtering and unique IDs. |
+| `core.ExtraQuestions` | Package-private factory for additional built-in question definitions. |
+| `core.TutorEngine` | Own current-round snapshot, cursor, Hint/submission state; validate and record answers. |
+| `core.LearningPlan` | Derive diagnostic coverage and explainable recommendation/review priorities. |
+| `core.LearningPlan.Recommendation` | Immutable question/priority/reason returned by selection. |
+| `core.ProgressSession` | Track saved history baseline; update it only after successful save/load/clear. |
+| `storage.ProgressManager` | Validate versioned text files against the bank; bounded reading and atomic writing. |
+| `storage.AutoSaveStore` | Fixed-path startup load, save/clear operations and single-writer lock lifecycle. |
+| `ui.MainFrame` | Compose shared objects/pages; wire save/reset/status/error/close actions. |
+| `ui.PracticePanel` | Collect inputs, gate diagnostic mode, display questions/feedback and invoke save callback. |
+| `ui.ProgressPanel` | Read-only shared-history statistics, diagnostic scores and recommendation/history views. |
+
+## Simplified dependency overview
+
 ```mermaid
 classDiagram
     Question <|-- MultipleChoiceQuestion
@@ -9,8 +43,8 @@ classDiagram
     Main ..> MainFrame
     MainFrame *-- PracticePanel
     MainFrame *-- ProgressPanel
-    MainFrame --> AutoSaveStore
-    AutoSaveStore --> ProgressSession
+    MainFrame *-- AutoSaveStore
+    AutoSaveStore *-- ProgressSession
     PracticePanel --> LearningPlan
     ProgressPanel --> LearningPlan
     TutorEngine --> LearningPlan
@@ -24,7 +58,7 @@ classDiagram
     PracticePanel --> StudentProfile
     TutorEngine --> QuestionBank
     TutorEngine --> StudentProfile
-    StudentProfile *-- Attempt
+    StudentProfile --> Attempt : history
     StudentProfile ..> TopicProgress
     Attempt --> Confidence
     Attempt --> Topic

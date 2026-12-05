@@ -1,0 +1,45 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam backgroundColor white
+skinparam ArrowColor #354052
+skinparam sequenceMessageAlign center
+title SD-06 — automatic saving and retry (all submitted answers; UC-09)
+participant PracticePanel as UI
+participant MainFrame as Frame
+participant AutoSaveStore as Store
+participant ProgressSession as Session
+participant StudentProfile as Profile
+participant ProgressManager as Manager
+participant "Local files" as Files
+UI -> Frame : onAttempt.run() -> saveNow()
+Frame -> Store : save()
+Store -> Store : require held lock and no unrecovered startup error
+Store -> Session : save(fixedPath)
+Session -> Profile : getAttemptHistory()
+Profile --> Session : immutable snapshot
+Session -> Manager : save(path, snapshot)
+Manager -> Manager : validate all records, limits and diagnostic constraints
+Manager -> Files : create same-directory temporary file; write UTF-8 v2
+Manager -> Files : atomic move with replacement
+alt save succeeds
+  Manager --> Session : success
+  Session -> Session : saved = snapshot; currentFile = path
+  Session --> Store : success
+  Store --> Frame : success
+  Frame -> Frame : show saved status; disable Retry save
+else validation or I/O fails
+  Manager -> Files : clean temporary file if created
+  Manager --> Session : IOException
+  Session --> Store : exception; old saved baseline retained
+  Store --> Frame : exception; current attempts stay in memory
+  Frame -> Frame : show error, NOT SAVED status; enable Retry save
+end
+note over Frame, Session
+  Retry save calls the same path using the current full history, not another submission.
+  Closing with dirty history retries save; if it fails, explicit discard confirmation
+  is required before disposing the window and releasing the writer lock.
+end note
+@enduml

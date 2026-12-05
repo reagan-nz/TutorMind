@@ -1,0 +1,240 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 13
+skinparam classAttributeIconSize 0
+hide empty members
+title TutorMind — implemented classes (selected fields and operations)
+package "tutormind" {
+  class Main {
+    +{static} main(args: String[]): void
+  }
+}
+package "tutormind.model" {
+  abstract class Question {
+    -id: String
+    -topic: Topic
+    -prompt: String
+    -hint: String
+    -explanation: String
+    +getId(): String
+    +getTopic(): Topic
+    +getPrompt(): String
+    +getHint(): String
+    +getExplanation(): String
+    +{abstract} isValidAnswer(answer: String): boolean
+    +{abstract} checkAnswer(answer: String): boolean
+    +{abstract} getCorrectAnswer(): String
+  }
+  class MultipleChoiceQuestion {
+    -options: List<String>
+    -correctOptionIndex: int
+    +getOptions(): List<String>
+    +isValidAnswer(answer: String): boolean
+    +checkAnswer(answer: String): boolean
+    +getCorrectAnswer(): String
+  }
+  class TrueFalseQuestion {
+    -correctAnswer: boolean
+    +isValidAnswer(answer: String): boolean
+    +checkAnswer(answer: String): boolean
+    +getCorrectAnswer(): String
+  }
+  enum Topic {
+    ENCAPSULATION
+    INHERITANCE
+    POLYMORPHISM
+    STATIC_INSTANCE
+    OBJECT_REFERENCES
+  }
+  enum Confidence {
+    NOT_SURE
+    SOMEWHAT_SURE
+    VERY_SURE
+  }
+  class Attempt <<record>> {
+    questionId: String
+    topic: Topic
+    answer: String
+    correct: boolean
+    confidence: Confidence
+    usedHint: boolean
+    reviewMode: boolean
+    diagnostic: boolean
+  }
+  class TopicProgress <<record>> {
+    attempts: int
+    correct: int
+    confidentMistakes: int
+    +accuracy(): double
+  }
+  class StudentProfile {
+    -attempts: List<Attempt>
+    +recordAttempt(attempt: Attempt): void
+    +replaceAttempts(history: List<Attempt>): void
+    +getAttemptHistory(): List<Attempt>
+    +getOverallProgress(): TopicProgress
+    +getTopicProgress(topic: Topic): TopicProgress
+    +getReviewQuestionIds(): List<String>
+  }
+}
+package "tutormind.core" {
+  class QuestionBank {
+    -questions: List<Question>
+    -byId: Map<String, Question>
+    +{static} createDefault(): QuestionBank
+    +getAll(): List<Question>
+    +getByTopic(topic: Topic): List<Question>
+    +getById(id: String): Optional<Question>
+  }
+  class ExtraQuestions <<package helper>> {
+    ~{static} create(): List<Question>
+  }
+  class TutorEngine {
+    -bank: QuestionBank
+    -profile: StudentProfile
+    -round: List<Question>
+    -index: int
+    -submitted: boolean
+    -usedHint: boolean
+    -reviewMode: boolean
+    -diagnosticMode: boolean
+    -reasons: Map<String, String>
+    +startDiagnostic(): void
+    +startRecommended(): void
+    +startAll(): void
+    +startTopic(topic: Topic): void
+    +startWeakTopics(): void
+    +startReview(): void
+    +startReview(topic: Topic): void
+    +showHint(): String
+    +submitAnswer(answer: String, confidence: Confidence): Attempt
+    +nextQuestion(): void
+    +getCurrentQuestion(): Optional<Question>
+    +getRecommendationReason(): String
+  }
+  class LearningPlan {
+    -bank: QuestionBank
+    -profile: StudentProfile
+    +diagnosticQuestions(): List<Question>
+    +remainingDiagnostic(): List<Question>
+    +diagnosticComplete(): boolean
+    +diagnosticSummary(): String
+    +reviewPriority(id: String): int
+    +recommendations(): List<Recommendation>
+  }
+  class "LearningPlan.Recommendation" as Recommendation <<record>> {
+    question: Question
+    priority: int
+    reason: String
+  }
+  class ProgressSession {
+    -profile: StudentProfile
+    -manager: ProgressManager
+    -saved: List<Attempt>
+    -currentFile: Path
+    +isDirty(): boolean
+    +getCurrentFile(): Optional<Path>
+    +save(target: Path): void
+    +load(source: Path): void
+    +clear(target: Path): void
+  }
+}
+package "tutormind.storage" {
+  class AutoSaveStore {
+    -file: Path
+    -session: ProgressSession
+    -channel: FileChannel
+    -lock: FileLock
+    -recoveryRequired: boolean
+    +{static} defaultPath(): Path
+    +open(): void
+    +save(): void
+    +clear(): void
+    +isDirty(): boolean
+    +canReset(): boolean
+    +getFile(): Path
+    +close(): void
+  }
+  class ProgressManager {
+    -bank: QuestionBank
+    +{static} MAX_ATTEMPTS: int = 10000
+    +{static} MAX_BYTES: int = 1048576
+    +save(target: Path, history: List<Attempt>): void
+    +load(source: Path): List<Attempt>
+  }
+}
+package "tutormind.ui" {
+  class MainFrame {
+    -store: AutoSaveStore
+    -practice: PracticePanel
+    -progress: ProgressPanel
+    -saveNow(): boolean
+    -refreshStatus(): void
+    +dispose(): void
+  }
+  class PracticePanel {
+    -engine: TutorEngine
+    -plan: LearningPlan
+    -profile: StudentProfile
+    -onAttempt: Runnable
+    -startRound(): void
+    -showQuestion(): void
+    -submit(): void
+    -updateProgress(): void
+    +resetAfterLoad(): void
+  }
+  class ProgressPanel {
+    -profile: StudentProfile
+    -plan: LearningPlan
+    +refresh(): void
+  }
+}
+package "Swing library (external)" {
+  class JFrame
+  class JPanel
+}
+Main ..> MainFrame : creates on Swing EDT
+Question <|-- MultipleChoiceQuestion
+Question <|-- TrueFalseQuestion
+Question --> Topic
+QuestionBank o-- "0..*" Question : local bank
+QuestionBank ..> ExtraQuestions : factory content
+StudentProfile --> "0..*" Attempt : chronological history
+StudentProfile ..> TopicProgress : derives snapshots
+Attempt --> Topic
+Attempt --> Confidence
+TutorEngine --> QuestionBank
+TutorEngine --> StudentProfile
+TutorEngine --> "0..*" Question : fixed round
+TutorEngine ..> LearningPlan : delegates selection
+LearningPlan --> QuestionBank
+LearningPlan --> StudentProfile
+LearningPlan ..> Recommendation : creates
+Recommendation --> Question
+ProgressSession --> StudentProfile
+ProgressSession --> ProgressManager
+AutoSaveStore *-- ProgressSession
+ProgressManager --> QuestionBank : validates saved IDs/results
+JFrame <|-- MainFrame
+JPanel <|-- PracticePanel
+JPanel <|-- ProgressPanel
+MainFrame *-- PracticePanel
+MainFrame *-- ProgressPanel
+MainFrame *-- AutoSaveStore
+MainFrame ..> QuestionBank : creates shared bank
+PracticePanel --> TutorEngine
+PracticePanel --> StudentProfile
+PracticePanel --> LearningPlan
+ProgressPanel --> StudentProfile
+ProgressPanel --> LearningPlan
+note bottom of StudentProfile
+  TopicProgress and pending-review IDs are computed, not separately persisted.
+  Returned history is an immutable snapshot.
+end note
+note bottom of Attempt
+  Records are immutable. Record component accessors are implicit.
+  Constructors and routine Swing widget fields are omitted for readability.
+end note
+@enduml

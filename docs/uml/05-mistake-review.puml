@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam backgroundColor white
+skinparam ArrowColor #354052
+skinparam sequenceMessageAlign center
+title SD-05 — review selection and derived resolution (UC-05)
+actor Student
+participant PracticePanel as UI
+participant TutorEngine as Engine
+participant LearningPlan as Plan
+participant StudentProfile as Profile
+participant QuestionBank as Bank
+participant ProgressPanel as Progress
+Student -> UI : choose Mistake review (optional Topic filter)
+UI -> Engine : startReview() / startReview(topic)
+Engine -> Bank : getAll() / getByTopic(topic)
+Bank --> Engine : candidate questions
+Engine -> Profile : getReviewQuestionIds()
+Profile -> Profile : scan chronological attempts into a temporary LinkedHashSet:\nwrong -> add ID; unhinted correct -> remove ID;\nhinted correct -> leave pending state unchanged
+Profile --> Engine : deduplicated pending IDs
+Engine -> Plan : reviewPriority(id) for pending candidates
+Plan -> Profile : getAttemptHistory()
+Profile --> Plan : history
+Plan --> Engine : 0 if most recent wrong was VERY_SURE, else 1
+Engine -> Engine : filter bank candidates; stable sort by priority;\nstart fixed review snapshot with reviewMode=true
+alt review snapshot is empty
+  Engine --> UI : no current question
+  UI --> Student : show empty/completed review state; disable answer actions
+else review snapshot has questions
+  Engine --> UI : current review question
+  Student -> UI : submit answer (optional prior Hint)
+  ref over UI, Profile : SD-03 — record Attempt; SD-06 — automatic save
+  Student -> Progress : open Progress tab
+  note over Progress : MainFrame tab listener calls refresh().
+  Progress -> Profile : getReviewQuestionIds()
+  Profile -> Profile : recompute pending set from unchanged historical records
+  alt wrong answer
+    Profile --> Progress : ID remains pending
+  else correct with a hint
+    Profile --> Progress : existing pending ID remains
+  else correct without a hint
+    Profile --> Progress : pending ID is removed
+  end
+end
+note over Profile
+  No persisted review-list mutation occurs. History is the source of truth.
+  An independent correct answer can resolve a mistake in any practice mode.
+  Confidence changes selection priority, not the correctness score or removal rule.
+end note
+@enduml

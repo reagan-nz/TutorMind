@@ -103,6 +103,13 @@ history is displayed as no data. Only valid submitted answers create attempts.
 - Limits: 10,000 attempts and 1 MiB. Save reports an error rather than silently
   dropping records. Learning files and lock/temp files must not be committed.
 
+GitHub repository: [reagan-nz/TutorMind](https://github.com/reagan-nz/TutorMind).
+
+For the course design deliverables, start with the [UML artifact index](docs/uml/README.md)
+and [Proposal coverage comparison](docs/proposal-coverage.md). The comparison identifies
+unresolved wording/UI differences; technical test success does not certify literal
+Proposal conformance or official course submission.
+
 See [acceptance checks](docs/acceptance.md), [storage format](docs/storage-format.md),
 and [implemented class diagram](docs/uml/classes.md).
 

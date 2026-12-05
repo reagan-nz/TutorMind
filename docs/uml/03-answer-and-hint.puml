@@ -1,0 +1,54 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam backgroundColor white
+skinparam ArrowColor #354052
+skinparam sequenceMessageAlign center
+title SD-03 — hint, answer validation, grading and recording (UC-03/04/05)
+actor Student
+participant PracticePanel as UI
+participant TutorEngine as Engine
+participant "Question\n(concrete subclass)" as Question
+participant StudentProfile as Profile
+participant MainFrame as Frame
+opt learner requests an optional hint before a non-diagnostic answer
+  Student -> UI : Show hint
+  UI -> Engine : showHint()
+  Engine -> Engine : reject if diagnostic, submitted or no question
+  Engine -> Engine : usedHint = true
+  Engine -> Question : getHint()
+  Question --> Engine : pre-written hint
+  Engine --> UI : hint
+  UI -> UI : display hint; disable repeated Hint click
+  note over Engine, Profile : Viewing a hint alone creates no Attempt.
+end
+Student -> UI : select answer + Confidence; Submit
+alt no radio option selected
+  UI -> UI : show validation message; history unchanged
+else option selected
+  UI -> Engine : submitAnswer(answer, confidence)
+  Engine -> Engine : require current question and non-null Confidence;\nreject duplicate submission
+  Engine -> Question : isValidAnswer(answer)
+  Question --> Engine : valid / invalid
+  alt invalid input or missing Confidence
+    Engine --> UI : exception; no Attempt recorded
+    note over UI : Public engine guard; normal radio controls supply valid options.
+  else valid submission
+    Engine -> Engine : normalize answer label / boolean
+    Engine -> Question : checkAnswer(normalized)
+    Question --> Engine : correct / incorrect (polymorphic dispatch)
+    Engine -> Engine : new Attempt(id, topic, answer, correct,\nconfidence, usedHint, reviewMode, diagnosticMode)
+    Engine -> Profile : recordAttempt(attempt)
+    Engine -> Engine : submitted = true
+    Engine --> UI : immutable Attempt
+    UI -> UI : show correctness and explanation; lock choices,\nConfidence, Hint and Submit; enable Next
+    note over UI : Diagnostic instead shows "Answer recorded" (SD-02).
+    UI -> Profile : getOverallProgress(); getTopicProgress(topic)
+    Profile --> UI : derived snapshots; no separate counter updates
+    UI -> Frame : onAttempt callback -> saveNow()
+    ref over Frame : SD-06 — save snapshot or expose unsaved state
+  end
+end
+@enduml

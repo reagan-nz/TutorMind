@@ -1,0 +1,34 @@
+@startuml
+!pragma layout elk
+skinparam shadowing false
+skinparam defaultFontName SansSerif
+skinparam defaultFontSize 14
+skinparam backgroundColor white
+skinparam ArrowColor #354052
+skinparam sequenceMessageAlign center
+left to right direction
+actor Student
+rectangle "TutorMind" {
+  usecase "UC-01\nLaunch / resume" as Launch
+  usecase "UC-02\nComplete initial diagnostic" as Diagnostic
+  usecase "UC-03\nPractice by topic / weak topics" as Practice
+  usecase "UC-04\nFollow recommended practice" as Recommended
+  usecase "UC-05\nReview mistakes" as Review
+  usecase "UC-06\nRequest hint" as Hint
+  usecase "UC-07\nView progress and priorities" as Progress
+  usecase "UC-08\nClear learning records" as Clear
+  usecase "UC-09\nRetry failed saving" as Retry
+}
+Student -- Launch
+Student -- Diagnostic
+Student -- Practice
+Student -- Recommended
+Student -- Review
+Student -- Hint
+Student -- Progress
+Student -- Clear
+Student -- Retry
+Hint ..> Practice : <<extend>>\nbefore submission
+Hint ..> Recommended : <<extend>>\nbefore submission
+Hint ..> Review : <<extend>>\nbefore submission
+@enduml
