@@ -1,82 +1,66 @@
-# Sequence diagram walkthroughs
+# Sequence diagrams
 
-These diagrams describe actual source methods in the frozen implementation.
-Participants are class roles; pure getter/collection operations are grouped, not
-an exhaustive line-by-line trace. Error handling and observable state changes are
-shown explicitly. See the [modeling conventions](README.md#modeling-conventions).
+These diagrams follow the implementation's main calls and state changes.
+Routine construction, repeated getters and collection operations are grouped;
+see the [diagram notes](README.md#reading-the-diagrams).
 
-## SD-01 — Startup, load and recovery
+## SD-01 — Startup and load
 
-![Startup and restore](01-startup-restore.svg)
+![Startup](01-startup-restore.svg)
 
-[Source](01-startup-restore.puml). Entry: `Main.main()` → `MainFrame` constructor →
-`AutoSaveStore.open()`. A valid saved list passes through `ProgressSession.load()`
-and `ProgressManager.load()` before `StudentProfile.replaceAttempts()`. Missing
-history starts empty. The writer lock is held even after a corrupt-file load
-failure so only the owning app can explicitly reset it. Decline/error aborts startup.
-Recovery reuses the **store/session part** of SD-07; pages are only constructed afterward.
+[Source](01-startup-restore.puml). `AutoSaveStore.open()` locks the folder and uses
+`ProgressSession`/`ProgressManager` to load validated attempts before replacing the
+profile. A missing file starts empty. Bad data needs explicit reset or startup
+stops. Startup reset uses only SD-07's storage steps; pages are built afterward.
 
-## SD-02 — Initial diagnostic and resume
+## SD-02 — Diagnostic
 
 ![Diagnostic](02-diagnostic.svg)
 
-[Source](02-diagnostic.puml). `PracticePanel` checks `LearningPlan.diagnosticComplete()`;
-`TutorEngine.startDiagnostic()` snapshots `remainingDiagnostic()`. Diagnostic IDs
-are the first two bank questions per Topic. Only saved attempts with `diagnostic=true`
-count toward completion. On the final submission, the panel advances the engine and
-shows first-assessment scores. Normal controls unlock without a pass-score threshold.
-The panel does not show each diagnostic explanation immediately; this is a Proposal
-coverage difference, not a feature claimed to match the original wording.
+[Source](02-diagnostic.puml). `LearningPlan.remainingDiagnostic()` selects missing
+IDs from the first two questions per topic. `PracticePanel` locks ordinary practice
+until these are submitted. The final answer shows diagnostic scores and unlocks
+practice. Diagnostic explanations are not shown immediately.
 
-## SD-03 — Hint, submit, feedback and recording
+## SD-03 — Hint and answer submission
 
-![Answer and hint](03-answer-and-hint.svg)
+![Answer submission](03-answer-and-hint.svg)
 
-[Source](03-answer-and-hint.puml). `TutorEngine.showHint()` marks a transient flag;
-`submitAnswer()` validates and invokes concrete `Question.checkAnswer()` through
-the common abstract type. It creates one immutable `Attempt`, records it, then
-locks further submission. Normal practice shows feedback before invoking the save
-callback. The attempt exists in memory even if the subsequent save fails.
+[Source](03-answer-and-hint.puml). The engine records Hint use, validates submission,
+and calls the concrete `Question.checkAnswer()` implementation. It stores one
+immutable Attempt, locks duplicate submission, and returns feedback to the panel.
+Saving follows recording, so a failed save does not undo the in-memory answer.
 
-## SD-04 — Recommendation snapshot
+## SD-04 — Recommendations
 
-![Recommended practice](04-recommended-practice.svg)
+![Recommendations](04-recommended-practice.svg)
 
-[Source](04-recommended-practice.puml). The panel guards diagnostic completion before
-`TutorEngine.startRecommended()`. `LearningPlan.recommendations()` derives reasons
-and priorities from history. It returns no more than ten distinct questions.
-The engine stores questions and reasons for the round. `nextQuestion()` only
-advances that snapshot; it does not dynamically rerank after each answer.
+[Source](04-recommended-practice.puml). `LearningPlan` derives priorities and reasons
+from history. The engine keeps at most ten distinct questions and reasons for the
+round. Next advances this snapshot; starting another round recalculates it.
 
-## SD-05 — Mistake review and resolution
+## SD-05 — Mistake review
 
-![Mistake review](05-mistake-review.svg)
+![Review](05-mistake-review.svg)
 
-[Source](05-mistake-review.puml). `startReview()`/`startReview(topic)` combines bank
-candidates with `StudentProfile.getReviewQuestionIds()`, then applies
-`LearningPlan.reviewPriority()`. A submission adds another attempt; it does not
-edit/delete previous attempts or persist an independently maintained review list.
-Opening Progress (through MainFrame's tab listener) or requesting a new review
-round recomputes pending IDs. Wrong answers remain; hinted success does not remove
-an existing mistake; an unhinted correct answer removes it in any practice mode.
+[Source](05-mistake-review.puml). Review filters bank questions using history-derived
+pending IDs and sorts high-confidence mistakes first. A new attempt preserves old
+records. An unhinted correct answer removes a pending mistake; hinted success does
+not. Progress/new review requests recompute the set rather than loading a separate list.
 
-## SD-06 — Automatic save, failure and retry
+## SD-06 — Save and retry
 
-![Automatic save](06-automatic-save.svg)
+![Save](06-automatic-save.svg)
 
-[Source](06-automatic-save.puml). The panel's `onAttempt` callback calls
-`MainFrame.saveNow()` → `AutoSaveStore.save()` → `ProgressSession.save()` →
-`ProgressManager.save()`. The saved baseline updates only after file replacement
-succeeds. Failure retains memory and the old baseline, displays an error and
-allows retry. Retry saves the current snapshot without recording another attempt.
-Guard failures in AutoSaveStore can short-circuit before manager/file calls.
+[Source](06-automatic-save.puml). The panel callback reaches `MainFrame.saveNow()`,
+`AutoSaveStore`, `ProgressSession` and `ProgressManager`. The saved baseline changes
+only after successful replacement. Failure retains unsaved memory and exposes Retry.
+Store guards may stop the operation before file calls.
 
-## SD-07 — Clear all records
+## SD-07 — Clear records
 
-![Clear records](07-clear-history.svg)
+![Clear](07-clear-history.svg)
 
-[Source](07-clear-history.puml). The learner must confirm before `AutoSaveStore.clear()`.
-`ProgressSession.clear()` asks the manager to save an empty list **before** clearing
-memory or the baseline. If saving fails, current records are retained. Success
-restarts diagnostic, resets temporary UI state, refreshes Progress, and selects
-Practice. Startup recovery uses the same atomic storage operation before pages exist.
+[Source](07-clear-history.puml). After confirmation, save empty history before
+clearing memory or its baseline. Failure preserves current records. Success selects
+Practice and restarts diagnostic. Startup recovery reuses the storage part of this flow.

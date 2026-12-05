@@ -1,11 +1,10 @@
-# Implemented learning-loop classes
+# Classes
 
-![Full UML class diagram](classes.svg)
+![Class diagram](classes.svg)
 
-[Editable PlantUML](classes.puml). Open the SVG directly to zoom. It covers all
-19 top-level application types plus nested `LearningPlan.Recommendation`; JFrame
-and JPanel are explicitly marked as external Swing types. Constructors, routine
-widget fields and implicit record accessors are omitted where noted.
+[PlantUML source](classes.puml). The diagram includes all 19 top-level application
+types and the nested Recommendation record. JFrame and JPanel belong to Swing.
+Routine constructors, widget fields and record accessors are omitted.
 
 ## Responsibilities
 
@@ -32,101 +31,16 @@ widget fields and implicit record accessors are omitted where noted.
 | `ui.PracticePanel` | Collect inputs, gate diagnostic mode, display questions/feedback and invoke save callback. |
 | `ui.ProgressPanel` | Read-only shared-history statistics, diagnostic scores and recommendation/history views. |
 
-## Simplified dependency overview
+## Main relationships
 
-```mermaid
-classDiagram
-    Question <|-- MultipleChoiceQuestion
-    Question <|-- TrueFalseQuestion
-    Question --> Topic
-    QuestionBank o-- Question
-    Main ..> MainFrame
-    MainFrame *-- PracticePanel
-    MainFrame *-- ProgressPanel
-    MainFrame *-- AutoSaveStore
-    AutoSaveStore *-- ProgressSession
-    PracticePanel --> LearningPlan
-    ProgressPanel --> LearningPlan
-    TutorEngine --> LearningPlan
-    LearningPlan --> QuestionBank
-    LearningPlan --> StudentProfile
-    ProgressSession --> StudentProfile
-    ProgressSession --> ProgressManager
-    ProgressManager --> QuestionBank
-    ProgressPanel --> StudentProfile
-    PracticePanel --> TutorEngine
-    PracticePanel --> StudentProfile
-    TutorEngine --> QuestionBank
-    TutorEngine --> StudentProfile
-    StudentProfile --> Attempt : history
-    StudentProfile ..> TopicProgress
-    Attempt --> Confidence
-    Attempt --> Topic
-    class Question {
-        <<abstract>>
-        +isValidAnswer(String) boolean
-        +checkAnswer(String) boolean
-        +getCorrectAnswer() String
-    }
-    class TutorEngine {
-        +startAll()
-        +startDiagnostic()
-        +startRecommended()
-        +startTopic(Topic)
-        +startWeakTopics()
-        +startReview()
-        +startReview(Topic)
-        +showHint() String
-        +getCurrentQuestion() Optional~Question~
-        +submitAnswer(String, Confidence) Attempt
-        +nextQuestion()
-    }
-    class LearningPlan {
-        +remainingDiagnostic() List~Question~
-        +diagnosticComplete() boolean
-        +diagnosticSummary() String
-        +recommendations() List~Recommendation~
-    }
-    class AutoSaveStore {
-        +open()
-        +save()
-        +clear()
-        +isDirty() boolean
-        +close()
-    }
-    class ProgressSession {
-        +isDirty() boolean
-        +save(Path)
-        +load(Path)
-    }
-    class ProgressManager {
-        +save(Path, List~Attempt~)
-        +load(Path) List~Attempt~
-    }
-    class StudentProfile {
-        +recordAttempt(Attempt)
-        +replaceAttempts(List~Attempt~)
-        +getAttemptHistory() List~Attempt~
-        +getTopicProgress(Topic) TopicProgress
-        +getOverallProgress() TopicProgress
-        +getReviewQuestionIds() List~String~
-    }
-```
+Question defines the common contract; MultipleChoiceQuestion and TrueFalseQuestion
+supply their own validation and grading. TutorEngine owns the current round, while
+LearningPlan decides diagnostic and recommendation order.
 
-The engine validates before recording and blocks duplicate submission in a round.
-TopicProgress is a derived immutable snapshot. Attempt history is the single
-source of truth. Switching topic or restarting preserves in-memory history.
-Attempts additionally record usedHint and reviewMode. The engine snapshots weak-topic
-and review rounds; review state is derived from history. A correct answer without
-a hint resolves an existing mistake. ProgressPanel reads the shared profile on tab
-activation. All valid attempts retain the existing accuracy semantics.
-LearningPlan derives diagnostic completion and explainable recommendation priorities
-from immutable attempts, now including a diagnostic flag. PracticePanel locks mode
-selection and hints until the first assessment is complete. TutorEngine continues
-to own one fixed, duplicate-free round at a time.
+StudentProfile stores attempts. TopicProgress and pending-review IDs are calculated
+from that history rather than saved as separate mutable data. Practice and Progress
+use the same profile.
 
-AutoSaveStore loads a single local file, holds a writer lock, and saves after a
-submission. ProgressSession updates the saved baseline only after successful I/O.
-ProgressManager reads validated versions 1/2 and writes version 2 atomically. A
-confirmed reset saves empty history before clearing memory. No database, account
-system, server, or statistical learner model is involved.
+MainFrame connects the panels and automatic storage. ProgressSession tracks which
+history was last saved; ProgressManager handles validation and file I/O. A save
+failure does not undo an answer already recorded in memory.

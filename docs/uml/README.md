@@ -1,58 +1,41 @@
-# UML design artifacts
+# Design diagrams
 
-This directory documents the frozen implementation at `41cb4a6`. Runtime source
-files and Maven configuration are not changed by this documentation delivery.
-See [Proposal coverage](../proposal-coverage.md) for the comparison with the supplied
-approved Proposal, including the diagnostic exceptions and absent separate Main Menu view.
+Start with the use cases, class diagram, and answer-submission sequence. The other
+sequences explain diagnostic, recommendation, review, and storage behavior.
 
-## Read the diagrams
-
-| Artifact | Rendered diagram / descriptions | Editable source |
+| Diagram | Description | Editable source |
 |---|---|---|
-| Use cases | [Diagram](use-cases.svg), [nine descriptions](use-cases.md) | [PlantUML](use-cases.puml) |
-| Class diagram | [Full class diagram](classes.svg), [responsibilities and overview](classes.md) | [PlantUML](classes.puml) |
-| Sequence SD-01 | [Startup and restore](01-startup-restore.svg) | [PlantUML](01-startup-restore.puml) |
-| Sequence SD-02 | [Diagnostic gate, resume and completion](02-diagnostic.svg) | [PlantUML](02-diagnostic.puml) |
-| Sequence SD-03 | [Hint, answer checking and recording](03-answer-and-hint.svg) | [PlantUML](03-answer-and-hint.puml) |
-| Sequence SD-04 | [Recommended practice](04-recommended-practice.svg) | [PlantUML](04-recommended-practice.puml) |
-| Sequence SD-05 | [Mistake review and resolution](05-mistake-review.svg) | [PlantUML](05-mistake-review.puml) |
-| Sequence SD-06 | [Automatic save, errors and retry](06-automatic-save.svg) | [PlantUML](06-automatic-save.puml) |
-| Sequence SD-07 | [Confirmed clear](07-clear-history.svg) | [PlantUML](07-clear-history.puml) |
+| [Use cases](use-cases.svg) | [Nine user goals and their flows](use-cases.md) | [PlantUML](use-cases.puml) |
+| [Classes](classes.svg) | [Class responsibilities](classes.md) | [PlantUML](classes.puml) |
+| [SD-03: Answer and Hint](03-answer-and-hint.svg) | Validation, grading, recording and feedback | [PlantUML](03-answer-and-hint.puml) |
+| [SD-02: Diagnostic](02-diagnostic.svg) | Initial assessment, resume and completion | [PlantUML](02-diagnostic.puml) |
+| [SD-04: Recommendations](04-recommended-practice.svg) | Priorities and a fixed question round | [PlantUML](04-recommended-practice.puml) |
+| [SD-05: Mistake review](05-mistake-review.svg) | Pending mistakes and independent correction | [PlantUML](05-mistake-review.puml) |
+| [SD-01: Startup](01-startup-restore.svg) | Load saved progress and handle errors | [PlantUML](01-startup-restore.puml) |
+| [SD-06: Save](06-automatic-save.svg) | Automatic save, failure and retry | [PlantUML](06-automatic-save.puml) |
+| [SD-07: Clear](07-clear-history.svg) | Confirm reset and save before clearing memory | [PlantUML](07-clear-history.puml) |
 
-[Sequence walkthroughs](sequences.md) embed all seven diagrams with source-method
-references. SVGs can be opened directly and zoomed without installing a renderer.
-PlantUML source is included so the diagrams remain editable; screenshots of code
-or a flowchart pretending to be a UML use case diagram are not used.
+Open an SVG directly to zoom. [Sequence notes](sequences.md) connect the diagrams
+to Java methods. [Proposal comparison](../proposal-coverage.md) records the design changes.
 
-## Modeling conventions
+## Reading the diagrams
 
-- The actor is Student, outside the TutorMind system boundary. Local files are an
-  I/O resource in sequences, not another person or a database.
-- Use-case ellipses describe user goals. Optional hints **extend** practice/review
-  before submission. Automatic save/load are internal steps, not manual file-picker goals.
-- Class inheritance uses a hollow triangle; composition is used for owned UI/store
-  objects, while shared profiles/question references use associations. Record
-  components are immutable; routine constructors/accessors/widgets are omitted where noted.
-- Sequence lifelines identify class roles. Routine object construction and repeated
-  pure getters/collection calculations are grouped for readability. In particular,
-  engine selection methods construct their own LearningPlan with the same shared
-  bank/profile; the diagrams do not assert that every LearningPlan call uses one instance.
-- `alt`, `opt`, `loop` and `ref` frames show alternatives, optional behavior,
-  repetition and cross-references. Persistence-before-memory order on reset and
-  attempt-before-save order on submission are deliberately explicit.
-- No separate ReviewPanel, HomePanel, database, account service, network tutor or
-  statistical mastery estimator is invented. Review reuses PracticePanel.
+Student is the user; local files are a storage resource. Optional hints extend
+practice and review, but are unavailable during the diagnostic. Shared objects use
+associations; owned panels and storage objects use composition. Record components
+are immutable.
 
-## Re-render
+Sequence participants show class roles. Routine constructors, repeated getters and
+collection operations are grouped. Engine methods create their own LearningPlan
+objects using the shared question bank and profile. Review uses PracticePanel;
+there is no separate ReviewPanel or HomePanel.
 
-Rendered SVGs were generated and visually inspected with PlantUML 1.2025.10.
-The `smetana` class layout and `elk` use-case layout use bundled Java engines,
-so no Graphviz installation is needed. With that renderer available locally:
+## Updating the images
+
+The diagrams use PlantUML 1.2025.10 with its Java layout engines. From the repository root:
 
 ```sh
 java -Djava.awt.headless=true -jar /path/to/plantuml-1.2025.10.jar -tsvg docs/uml/*.puml
 ```
 
-Run from the repository root. The renderer is an authoring tool, not a runtime or
-Maven dependency. Generated SVGs are committed alongside the sources. Do not add
-personal Proposal headers, student IDs, private messages or local learning data.
+PlantUML is only needed to edit/render the diagrams, not to run TutorMind.
