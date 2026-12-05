@@ -38,13 +38,13 @@ class ProgressManagerTest {
         Path file = directory.resolve("history.tutormind");
         manager.save(file, List.of(valid));
         manager.save(file, List.of());
-        assertEquals("TUTORMIND\t1\nEND\t0\n", Files.readString(file));
+        assertEquals("TUTORMIND\t2\nEND\t0\n", Files.readString(file));
         assertTrue(manager.load(file).isEmpty());
     }
 
     static Stream<String> malformedFiles() {
         String full = "TUTORMIND\t1\n" + ROW + "\nEND\t1\n";
-        return Stream.of("", "TUTORMIND\t2\nEND\t0\n", "TUTORMIND\t1\n" + ROW,
+        return Stream.of("", "TUTORMIND\t99\nEND\t0\n", "TUTORMIND\t1\n" + ROW,
                 full.replace("END\t1", "END\t2"), full + "extra\n",
                 full.replace("ENC-01", "UNKNOWN"), full.replace("ENCAPSULATION", "INHERITANCE"),
                 full.replace("ENCAPSULATION", "INVALID_TOPIC"), full.replace("NOT_SURE", "INVALID_CONFIDENCE"),

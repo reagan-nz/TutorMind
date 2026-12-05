@@ -20,6 +20,10 @@ class TutorFeaturesTest {
                 correct, Confidence.NOT_SURE, hint, review));
     }
 
+    private List<String> orderedTopics(Topic... topics) {
+        return java.util.Arrays.stream(topics).flatMap(topic -> bank.getByTopic(topic).stream()).map(Question::getId).toList();
+    }
+
     private List<String> finishRound() {
         List<String> ids = new ArrayList<>();
         while (engine.getCurrentQuestion().isPresent()) {
@@ -128,8 +132,8 @@ class TutorFeaturesTest {
     @Test
     void weakColdStartIsStableAndContainsEveryQuestionOnce() {
         engine.startWeakTopics();
-        assertEquals(bank.getAll().stream().map(Question::getId).toList(), finishRound());
-        assertEquals(10, profile.getAttemptHistory().stream().map(Attempt::questionId).distinct().count());
+        assertEquals(orderedTopics(Topic.values()), finishRound());
+        assertEquals(50, profile.getAttemptHistory().stream().map(Attempt::questionId).distinct().count());
     }
 
     @Test
@@ -137,8 +141,7 @@ class TutorFeaturesTest {
         record("ENC-01", true, false, false);
         record("INH-01", false, false, false);
         engine.startWeakTopics();
-        assertEquals(List.of("POL-01", "POL-02", "STA-01", "STA-02", "REF-01", "REF-02",
-                "INH-01", "INH-02", "ENC-01", "ENC-02"), finishRound());
+        assertEquals(orderedTopics(Topic.POLYMORPHISM, Topic.STATIC_INSTANCE, Topic.OBJECT_REFERENCES, Topic.INHERITANCE, Topic.ENCAPSULATION), finishRound());
     }
 
     @Test
@@ -149,8 +152,7 @@ class TutorFeaturesTest {
         }
         record("ENC-01", false, false, false);
         engine.startWeakTopics();
-        assertEquals(List.of("INH-01", "INH-02", "POL-01", "POL-02", "STA-01", "STA-02",
-                "REF-01", "REF-02", "ENC-01", "ENC-02"), finishRound());
+        assertEquals(orderedTopics(Topic.INHERITANCE, Topic.POLYMORPHISM, Topic.STATIC_INSTANCE, Topic.OBJECT_REFERENCES, Topic.ENCAPSULATION), finishRound());
     }
 
     @Test

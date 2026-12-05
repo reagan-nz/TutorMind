@@ -1,4 +1,4 @@
-# Implemented classes — Day 4
+# Implemented learning-loop classes
 
 ```mermaid
 classDiagram
@@ -9,7 +9,13 @@ classDiagram
     Main ..> MainFrame
     MainFrame *-- PracticePanel
     MainFrame *-- ProgressPanel
-    MainFrame --> ProgressSession
+    MainFrame --> AutoSaveStore
+    AutoSaveStore --> ProgressSession
+    PracticePanel --> LearningPlan
+    ProgressPanel --> LearningPlan
+    TutorEngine --> LearningPlan
+    LearningPlan --> QuestionBank
+    LearningPlan --> StudentProfile
     ProgressSession --> StudentProfile
     ProgressSession --> ProgressManager
     ProgressManager --> QuestionBank
@@ -30,6 +36,8 @@ classDiagram
     }
     class TutorEngine {
         +startAll()
+        +startDiagnostic()
+        +startRecommended()
         +startTopic(Topic)
         +startWeakTopics()
         +startReview()
@@ -38,6 +46,19 @@ classDiagram
         +getCurrentQuestion() Optional~Question~
         +submitAnswer(String, Confidence) Attempt
         +nextQuestion()
+    }
+    class LearningPlan {
+        +remainingDiagnostic() List~Question~
+        +diagnosticComplete() boolean
+        +diagnosticSummary() String
+        +recommendations() List~Recommendation~
+    }
+    class AutoSaveStore {
+        +open()
+        +save()
+        +clear()
+        +isDirty() boolean
+        +close()
     }
     class ProgressSession {
         +isDirty() boolean
@@ -65,8 +86,13 @@ Attempts additionally record usedHint and reviewMode. The engine snapshots weak-
 and review rounds; review state is derived from history. A correct answer without
 a hint resolves an existing mistake. ProgressPanel reads the shared profile on tab
 activation. All valid attempts retain the existing accuracy semantics.
-ProgressManager validates complete versioned attempt files against the current bank,
-and atomically replaces files on save. ProgressSession tracks the saved snapshot
-and selected path; only a successful operation updates that baseline. Load replaces
-history as a whole, then the UI restarts the selected practice mode. Unsaved changes
-trigger a Save / Discard / Cancel prompt on close. File errors preserve current state.
+LearningPlan derives diagnostic completion and explainable recommendation priorities
+from immutable attempts, now including a diagnostic flag. PracticePanel locks mode
+selection and hints until the first assessment is complete. TutorEngine continues
+to own one fixed, duplicate-free round at a time.
+
+AutoSaveStore loads a single local file, holds a writer lock, and saves after a
+submission. ProgressSession updates the saved baseline only after successful I/O.
+ProgressManager reads validated versions 1/2 and writes version 2 atomically. A
+confirmed reset saves empty history before clearing memory. No database, account
+system, server, or statistical learner model is involved.

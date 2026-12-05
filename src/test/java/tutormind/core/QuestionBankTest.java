@@ -74,10 +74,12 @@ class QuestionBankTest {
     @Test
     void defaultBankCoversEveryTopicAndBothQuestionTypes() {
         QuestionBank bank = QuestionBank.createDefault();
-        assertEquals(10, bank.getAll().size());
+        assertEquals(50, bank.getAll().size());
         for (Topic topic : Topic.values()) {
             List<Question> questions = bank.getByTopic(topic);
-            assertEquals(2, questions.size(), topic.name());
+            assertEquals(10, questions.size(), topic.name());
+            assertEquals(5, questions.stream().filter(q -> q instanceof TrueFalseQuestion).count());
+            assertEquals(5, questions.stream().filter(q -> q instanceof tutormind.model.MultipleChoiceQuestion).count());
             assertInstanceOf(tutormind.model.MultipleChoiceQuestion.class, questions.get(0));
             assertInstanceOf(TrueFalseQuestion.class, questions.get(1));
         }
@@ -102,5 +104,65 @@ class QuestionBankTest {
                 assertFalse(q.checkAnswer(answer.equals("true") ? "false" : "true"), id);
             }
         });
+    }
+
+    @Test
+    void expandedAnswerKeyAndAllOptionsAreConsistent() {
+        QuestionBank bank = QuestionBank.createDefault();
+        java.util.Map<String,String> answers = java.util.Map.ofEntries(
+                java.util.Map.entry("ENC-03", "B"),
+                java.util.Map.entry("ENC-04", "false"),
+                java.util.Map.entry("ENC-05", "B"),
+                java.util.Map.entry("ENC-06", "true"),
+                java.util.Map.entry("ENC-07", "C"),
+                java.util.Map.entry("ENC-08", "false"),
+                java.util.Map.entry("ENC-09", "B"),
+                java.util.Map.entry("ENC-10", "false"),
+                java.util.Map.entry("INH-03", "A"),
+                java.util.Map.entry("INH-04", "false"),
+                java.util.Map.entry("INH-05", "B"),
+                java.util.Map.entry("INH-06", "true"),
+                java.util.Map.entry("INH-07", "A"),
+                java.util.Map.entry("INH-08", "false"),
+                java.util.Map.entry("INH-09", "A"),
+                java.util.Map.entry("INH-10", "true"),
+                java.util.Map.entry("POL-03", "B"),
+                java.util.Map.entry("POL-04", "false"),
+                java.util.Map.entry("POL-05", "B"),
+                java.util.Map.entry("POL-06", "false"),
+                java.util.Map.entry("POL-07", "A"),
+                java.util.Map.entry("POL-08", "false"),
+                java.util.Map.entry("POL-09", "B"),
+                java.util.Map.entry("POL-10", "true"),
+                java.util.Map.entry("STA-03", "B"),
+                java.util.Map.entry("STA-04", "true"),
+                java.util.Map.entry("STA-05", "A"),
+                java.util.Map.entry("STA-06", "true"),
+                java.util.Map.entry("STA-07", "B"),
+                java.util.Map.entry("STA-08", "false"),
+                java.util.Map.entry("STA-09", "C"),
+                java.util.Map.entry("STA-10", "true"),
+                java.util.Map.entry("REF-03", "A"),
+                java.util.Map.entry("REF-04", "false"),
+                java.util.Map.entry("REF-05", "B"),
+                java.util.Map.entry("REF-06", "true"),
+                java.util.Map.entry("REF-07", "B"),
+                java.util.Map.entry("REF-08", "true"),
+                java.util.Map.entry("REF-09", "A"),
+                java.util.Map.entry("REF-10", "false"));
+        answers.forEach((id, expected) -> {
+            Question q = bank.getById(id).orElseThrow();
+            assertEquals(expected, q.getCorrectAnswer(), id);
+            assertTrue(q.checkAnswer(expected), id);
+            assertTrue(q.isValidAnswer(expected), id);
+            if (q instanceof tutormind.model.MultipleChoiceQuestion mc) {
+                assertEquals(mc.getOptions().size(), mc.getOptions().stream().distinct().count(), id);
+                for (int i = 0; i < mc.getOptions().size(); i++) {
+                    String label = String.valueOf((char) ('A' + i));
+                    assertEquals(expected.equals(label), q.checkAnswer(label), id + label);
+                }
+            } else assertFalse(q.checkAnswer(expected.equals("true") ? "false" : "true"), id);
+        });
+        assertEquals(50, bank.getAll().stream().map(Question::getPrompt).distinct().count());
     }
 }

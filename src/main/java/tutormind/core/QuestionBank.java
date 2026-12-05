@@ -1,6 +1,7 @@
 package tutormind.core;
 
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,7 +40,7 @@ public final class QuestionBank {
     }
 
     public static QuestionBank createDefault() {
-        return new QuestionBank(List.of(
+        List<Question> questions = new ArrayList<>(List.of(
             new MultipleChoiceQuestion("ENC-01", Topic.ENCAPSULATION,
                 "Which design best protects an object's internal state?",
                 "Consider who can change the fields and enforce valid values.",
@@ -88,5 +89,7 @@ public final class QuestionBank {
                 "The parameter receives a copy of the reference value.",
                 "Java is pass-by-value. A copied reference can reach the same object, but reassigning the parameter does not reassign the caller's variable.", true)
         ));
+        questions.addAll(ExtraQuestions.create());
+        return new QuestionBank(questions);
     }
 }

@@ -20,12 +20,33 @@ public final class TutorEngine {
     private boolean submitted;
     private boolean usedHint;
     private boolean reviewMode;
+    private boolean diagnosticMode;
+    private Map<String, String> reasons = Map.of();
 
     public TutorEngine(QuestionBank bank, StudentProfile profile) {
         this.bank = Objects.requireNonNull(bank, "bank");
         this.profile = Objects.requireNonNull(profile, "profile");
         startAll();
     }
+
+    public void startDiagnostic() {
+        start(new LearningPlan(bank, profile).remainingDiagnostic(), false);
+        diagnosticMode = true;
+    }
+
+    public void startRecommended() {
+        var recommendations = new LearningPlan(bank, profile).recommendations();
+        start(recommendations.stream().map(LearningPlan.Recommendation::question).toList(), false);
+        Map<String, String> map = new java.util.HashMap<>();
+        for (var recommendation : recommendations) map.put(recommendation.question().getId(), recommendation.reason());
+        reasons = Map.copyOf(map);
+    }
+
+    public String getRecommendationReason() {
+        return getCurrentQuestion().map(q -> reasons.getOrDefault(q.getId(), "")).orElse("");
+    }
+
+    public boolean isDiagnosticMode() { return diagnosticMode; }
 
     public void startAll() { start(bank.getAll(), false); }
     public void startTopic(Topic topic) { start(bank.getByTopic(topic), false); }
@@ -49,13 +70,16 @@ public final class TutorEngine {
 
     private void startReviewQuestions(List<Question> candidates) {
         var pending = new HashSet<>(profile.getReviewQuestionIds());
-        start(candidates.stream().filter(q -> pending.contains(q.getId())).toList(), true);
+        LearningPlan plan = new LearningPlan(bank, profile);
+        start(candidates.stream().filter(q -> pending.contains(q.getId()))
+                .sorted(Comparator.comparingInt(q -> plan.reviewPriority(q.getId()))).toList(), true);
     }
 
     public String showHint() {
         Question question = getCurrentQuestion().orElseThrow(
                 () -> new IllegalStateException("No current question"));
         if (submitted) throw new IllegalStateException("Answer already submitted");
+        if (diagnosticMode) throw new IllegalStateException("Hints are unavailable during the diagnostic");
         usedHint = true;
         return question.getHint();
     }
@@ -64,6 +88,8 @@ public final class TutorEngine {
 
     private void start(List<Question> questions, boolean reviewMode) {
         round = List.copyOf(questions);
+        diagnosticMode = false;
+        reasons = Map.of();
         this.reviewMode = reviewMode;
         usedHint = false;
         index = 0;
@@ -87,7 +113,7 @@ public final class TutorEngine {
         String normalized = answer.strip().toUpperCase(Locale.ROOT);
         if (question instanceof TrueFalseQuestion) normalized = normalized.toLowerCase(Locale.ROOT);
         Attempt attempt = new Attempt(question.getId(), question.getTopic(), normalized,
-                question.checkAnswer(normalized), confidence, usedHint, reviewMode);
+                question.checkAnswer(normalized), confidence, usedHint, reviewMode, diagnosticMode);
         profile.recordAttempt(attempt);
         submitted = true;
         return attempt;

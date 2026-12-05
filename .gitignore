@@ -24,3 +24,4 @@ Thumbs.db
 # Local learning history and interrupted save files
 *.tutormind
 .tutormind-*.tmp
+progress.lock

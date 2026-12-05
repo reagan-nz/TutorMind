@@ -1,65 +1,68 @@
-# Day 5 acceptance walkthrough
+# Learning-loop acceptance walkthrough
 
-Run with JDK 17 or 21 and a graphical desktop:
+Use a disposable progress folder for reset/failure tests, not your real history:
 
 ```sh
 mvn clean verify
-java -jar target/tutormind-0.1.0-SNAPSHOT.jar
+java -Dtutormind.dataDir=/absolute/test-folder -jar target/tutormind-0.1.0-SNAPSHOT.jar
 ```
 
-## Practice and feedback
+## Diagnostic and automatic resume
 
-1. In Standard practice / All topics, click Submit without an answer. No attempt
-   should be recorded. For ENC-01, choose A with VERY_SURE, then submit: incorrect,
-   correct answer B, overall 0/1, and one confident mistake.
-2. Submit is disabled after answering. Next question clears the selection and hint.
-   ENC-02 with false is correct; overall becomes 1/2. Restarting retains history.
-3. Change Topic. Only that topic's questions should appear, without duplicate
-   questions within the round. An exhausted round disables submission and Next.
+1. On first launch, mode/topic/restart/recommended controls and Hint are disabled.
+   Submitting without an answer shows an instruction and creates no attempt.
+2. For ENC-01 choose A with VERY_SURE. Submit records an answer without revealing
+   the explanation yet. Close and reopen: continue with ENC-02, without duplicating
+   ENC-01. No save-file selection should appear.
+3. Finish the diagnostic (10 total questions, two per Topic). The final submission
+   shows first-assessment results and unlocks practice. There is no required score.
+4. Reopen after completion: practice remains unlocked, and the diagnostic is not
+   repeated. The Progress tab retains its original diagnostic results.
 
-## Hint, weak-topic mode, and review
+## Recommended practice, hints, and review
 
-1. Open Mistake review / All topics: ENC-01 should be pending. Use Show hint and
-   answer B. Progress shows a correct, hint-assisted review attempt, but ENC-01
-   remains pending. Restart review and answer B without a hint: pending clears.
-2. A fresh profile with no wrong answers has an empty review round. No attempt is
-   recorded merely by opening a review round or hint.
-3. Weak topics first ignores the disabled Topic filter and uses all topics. It
-   starts with unattempted topics, then lower-accuracy topics. Order is fixed for
-   the round; each question appears once. Restart recomputes ordering.
-4. Progress shows history flags and derived counts; opening that tab does not
-   reset the current question. Existing accuracy includes review and hinted attempts.
+1. With ENC-01 wrong at VERY_SURE, Start recommended practice should prioritize it
+   with a high-confidence-mistake reason. Reasons should describe priorities, not
+   assert a psychological diagnosis or mastery level.
+2. Use Hint and answer B. The correct attempt counts in accuracy, but the existing
+   mistake stays pending. Open Mistake review; independently answer B without a
+   hint. The pending mistake clears, but old attempts and confidence remain visible.
+3. A correct NOT_SURE answer without a hint should produce a different question in
+   the same Topic for consolidation. A later independent, correct answer in that
+   Topic with SOMEWHAT_SURE or VERY_SURE resolves that suggestion.
+4. An initially hint-assisted correct answer also receives an independent-practice
+   recommendation even if it never entered the wrong-answer list.
+5. Each recommended round contains at most 10 unique questions. Restart recomputes
+   priorities. Standard mode has 50 questions or 10 for one Topic; Weak mode groups
+   the bank by unseen then lower-accuracy Topics. Empty review is a normal state.
+6. Progress keeps the established all-attempt accuracy definition and separately
+   displays diagnostic/hint/review flags and recommendation reasons.
 
-## Save, load, and failures
+## Automatic storage, errors, and clear
 
-1. Click Save progress. Choose a local `my-practice.tutormind` file. The status bar
-   should show no unsaved attempts. Saving an existing file asks for confirmation.
-2. Make another attempt. The bar should show unsaved attempts. Cancel the file
-   chooser: history and unsaved status must remain unchanged.
-3. Load the earlier file. Declining the unsaved-history warning keeps current
-   records. Accepting replaces them, restarts the selected round, clears transient
-   hints/selections, and recomputes Progress and pending-review state.
-4. Close and reopen the application, then load the file. All saved attempts and
-   hint/review/confidence fields should return. Nothing loads automatically.
-5. Work on a copy of the file: remove END or alter the version/answer/result, then
-   try loading. A visible error should appear with no change to current attempts,
-   round, selected save file, or dirty state. Keep the original file intact.
-6. On close with unsaved attempts: Cancel keeps the window open; Discard closes;
-   Save closes only after a successful save. Canceling that save or a failed save
-   keeps the application open. No unsaved data should be silently discarded.
-7. Check both default and minimum window sizes. Practice may scroll vertically;
-   submit/feedback must remain reachable. The Progress tables are read-only.
+1. Each submitted answer changes the saved file. Reopen and confirm attempts,
+   confidence, diagnostic progress, and pending review are restored automatically.
+2. A second new app using the same folder must refuse to become another writer.
+3. In a disposable folder only, corrupt the saved file with the app closed. On
+   startup, declining reset preserves the file. Explicitly accepting reset starts
+   a fresh diagnostic. No silent partial load or overwrite is allowed.
+4. Clear all learning records: declining must preserve memory and disk; confirming
+   clears both, locks normal practice, and begins a new diagnostic. Reopen to confirm.
+5. If saving fails, an error and unsaved state must be visible. Fix the storage
+   problem and use Retry save; do not silently discard current attempts. A failed
+   clear must preserve the current history. Closing after a failed save asks before
+   discarding unsaved attempts.
+6. Test default and minimum window sizes. Practice and recommendations can scroll;
+   all actions and feedback must remain reachable. Tables are read-only.
 
-## Current automated evidence
+## Automated checks
 
-`mvn -Djava.awt.headless=true clean verify` runs model, engine, bank, panel,
-storage, and save-session tests. Storage tests include valid/empty round trips,
-duplicate attempts, all persisted flags, unknown versions/IDs, bad enums/booleans,
-invalid answers/results, truncation/end-marker/count errors, malformed UTF-8,
-size/count boundaries, failed save cleanup, and existing-file preservation.
-Integration tests cover engine → file → shared profile, review resolution, weak
-ordering, dirty baselines, load failure, and view reset. Desktop UI checks are
-separate from the headless Maven test count; the full window and modal dialogs
-require a graphical environment.
+The Maven suite also executes representative Java snippets and checks invalid/valid
+code pairs with the Java compiler. It covers model validation, 50-question coverage and answer keys,
+round exhaustion, diagnostic flag/ID validation and resume, priority rules, unique
+recommendations, view locking and unlock, legacy format 1 reading, current format 2
+round trips, corrupt/oversize files, saved baselines, automatic restart, reset,
+save failures/retry, and single-writer locks. Desktop checks exercise actual Swing
+windows separately from the headless test count.
 
-Day 5 acceptance and any requested design changes remain the user's decision.
+Final learner usability and course submission acceptance remain the user's decision.

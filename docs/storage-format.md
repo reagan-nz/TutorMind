@@ -1,39 +1,55 @@
-# TutorMind progress format — version 1
+# Progress storage
 
-UTF-8 text; each record occupies one line. Fields are separated by a tab character.
-The writer uses LF line endings. The reader also accepts CRLF. No Java object
-serialization or external parser is used.
+The default local file is `~/Documents/TutorMind/progress.tutormind`; override its
+folder with `-Dtutormind.dataDir=/absolute/test-folder` for isolated tests. The app
+automatically loads at startup and saves after every valid submission. The adjacent
+`progress.lock` prevents a second running writer. Merely leaving a lock file behind
+does not lock a profile: the operating system lock is released when the process exits.
+
+## Current format 2
+
+UTF-8 text with tab-separated fields. No column heading is stored.
 
 ```text
-TUTORMIND<TAB>1
-questionId<TAB>topic<TAB>answer<TAB>correct<TAB>confidence<TAB>usedHint<TAB>reviewMode
+TUTORMIND<TAB>2
+questionId<TAB>topic<TAB>answer<TAB>correct<TAB>confidence<TAB>usedHint<TAB>reviewMode<TAB>diagnostic
 END<TAB>numberOfAttempts
 ```
 
-The second line above illustrates a record; there is no column-heading line in a
-real file. An empty file history consists of the version header and `END<TAB>0`.
-Repeated question IDs are allowed: these are chronological attempts, not unique
-question definitions. File order drives review state. Booleans must be exactly
-`true` or `false`; Topic and Confidence names must match the Java enums.
+The writer uses LF; the reader accepts CRLF as well. Empty history contains only
+the header and `END<TAB>0`. Boolean fields are exactly `true`/`false`. Topic and
+Confidence use enum names. Repeated non-diagnostic question IDs represent separate
+chronological attempts. Diagnostic IDs are unique, restricted to the fixed first
+two bank questions in each Topic, and cannot have hint or review flags.
 
-Every record is checked against the current QuestionBank: known ID, matching
-Topic, valid answer, and correctness matching `checkAnswer`. The header version,
-record count, field count, UTF-8 encoding, and size limits are checked before the
-profile changes. This is structural/semantic validation, not a digital signature;
-it cannot detect every possible edit that still satisfies those rules. It cannot
-verify hint use, confidence, or review intent independently of the saved record.
+Format 1 (seven fields, no diagnostic flag) remains readable. Its records receive
+`diagnostic=false` and preserve history without pretending an assessment occurred.
+A subsequent save writes format 2. This reader compatibility does not discover
+old manually chosen files: move a backup to the fixed location with the app closed
+if you want it to be loaded. Do not overwrite existing personal progress casually.
 
-Version 1 has no migration from older formats (Days 1–3 did not write progress
-files). If a future question bank changes existing IDs or correct answers, some
-files may no longer load; no silent identity remapping or repair is performed.
-The app shows the error and retains the current history.
+## Validation and failure behavior
 
-On save, all records are validated before writing. A unique temporary file in the
-same directory is written, then moved with ATOMIC_MOVE and REPLACE_EXISTING. A
-filesystem without atomic replacement support causes a visible save failure.
-Temporary files are cleaned on normal failure; a forcibly terminated process may
-leave an ignored `.tutormind-*.tmp` file. This is not a guarantee against hardware
-failure or loss of an unsaved session.
+Limits are 1,048,576 bytes and 10,000 attempts. Headers, end/count markers, field
+counts, UTF-8, enum values, strict booleans, diagnostic constraints, known IDs,
+matching Topics, valid answers, and stored correctness are checked before replacing
+history. Results, pending review, and diagnostic completion are derived from that
+history; there is no separate completion flag to get out of sync.
 
-Limits: 1,048,576 bytes and 10,000 attempts. Derived statistics, pending-review
-lists, filenames, user identifiers, practice mode, and round cursor are not stored.
+Validation is not authentication or encryption. A text edit that satisfies every
+rule cannot necessarily be detected. Hint use and confidence are self-reported
+records, not independently verified behavior. Existing question IDs and original
+answers are retained across this release.
+
+Save validates first, writes a unique temporary file in the same directory, and
+uses ATOMIC_MOVE plus REPLACE_EXISTING. An unsupported filesystem causes a visible
+failure rather than a non-atomic fallback. The saved baseline updates only after
+success. Reset uses the same atomic save with empty history before clearing memory.
+A crashed process may leave an ignored `.tutormind-*.tmp` file; a machine/storage
+failure is outside this small app's durability guarantees.
+
+A corrupt startup file blocks normal operation. The user may explicitly reset it
+or decline and keep the file. Save errors retain unsaved memory and expose Retry
+save. Closing after a failed save asks before discarding records. Only submitted
+attempts are stored: ordinary practice starts a fresh recommended round on reopen;
+an incomplete diagnostic resumes from its next missing question ID.

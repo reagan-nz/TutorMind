@@ -1,150 +1,121 @@
 # TutorMind
 
-A Java Swing program for practicing OOP concepts through topic-based exercises and mistake review.
+A single-user Java Swing OOP tutor with a diagnostic → recommended practice →
+review learning loop. JDK 17/21 and Maven 3.9+; no server or database.
 
-## Current scope
-
-- Immutable question hierarchy, five topics, and a 10-question in-memory bank.
-- Swing practice: choose a topic, select an answer and confidence, submit, see
-  correctness/explanation, and continue to the next question.
-- Immutable attempt records and history-derived overall/topic statistics,
-  including mistakes made with VERY_SURE confidence.
-- Three practice modes: Standard practice, Weak topics first, and Mistake review.
-- Hints are available before submission and recorded on the resulting attempt.
-- A Progress tab shows topic statistics, pending mistakes, and read-only attempt
-  history with separate Hint used / Review flags.
-- One submission per question in a round; missing/invalid answers are not recorded.
-  Restarting or changing topic preserves history and starts a fresh round.
-
-Use **Save progress** to save attempt history to a local `.tutormind` file and
-**Load progress** to reopen it. Saving/loading is manual; there is no auto-save or
-auto-load. The status bar shows the selected filename and unsaved changes. Closing
-with unsaved attempts offers Save / Discard / Cancel. Standard topic rounds are
-sequential; standard all-topic rounds contain 10 questions.
-Repeated practice counts as additional attempts, not additional unique questions.
-
-Multiple-choice responses use labels A-Z; true/false responses use `true`/`false`.
-Case and surrounding whitespace are normalized by the engine. Question metadata
-is required and nonblank. Accuracy uses all loaded and current valid attempts;
-no attempts is shown as “No attempts yet,” not as a measured zero score.
-
-## Tutoring rules
-
-- **Weak topics first:** unattempted topics first, then attempted topics by lowest
-  historical accuracy. Ties use fewer attempts, then Topic enum order. Each topic's
-  questions retain bank order. This mode uses all topics, so the Topic picker is
-  disabled. The order is computed at round start and remains fixed until restart;
-  each bank question appears once per round. The ordering is deterministic.
-- **Mistake review:** a wrong answer puts the question ID in a derived pending set.
-  A later correct answer without a hint removes it, in any mode. Hinted success
-  keeps an existing mistake pending; hinted success alone does not create one.
-  Later mistakes can put a question back in the set. Confidence is tracked but
-  does not change this rule. Review supports topic filtering, deduplicates IDs,
-  uses bank order, and snapshots the pending questions at round start. Restart
-  review to refresh that list. An empty review round is a normal state.
-- **Hints:** viewing a hint does not create an attempt. Hint use is recorded only
-  on submission and resets on the next question or a new round. No hints can be
-  requested after submission. Correct hinted answers still count as correct in
-  the existing accuracy calculation; Progress separately identifies hint use.
-- **Statistics:** all valid attempts, including review and hinted attempts, count
-  in the existing overall/topic accuracy. Confident mistakes are incorrect attempts
-  with VERY_SURE confidence. Restart, mode switch, and topic switch preserve the
-  shared in-memory history. The Progress tab refreshes from that history when opened.
-
-## Requirements
-
-- JDK 17 or 21 (compilation targets Java 17)
-- Maven 3.9+
-- A graphical desktop for Swing
-
-Check that `java -version` and `mvn -version` use the intended JDK.
-On macOS, if JDK 17 is installed:
-
-```sh
-export JAVA_HOME=$(/usr/libexec/java_home -v 17)
-export PATH="$JAVA_HOME/bin:$PATH"
-```
-
-## Build and run
-
-From the repository root:
+## Run
 
 ```sh
 mvn clean verify
 java -jar target/tutormind-0.1.0-SNAPSHOT.jar
 ```
 
-A window titled **TutorMind** opens the practice screen. Select a topic (or
-All topics), an answer, and a confidence level, then click **Submit answer**.
-Read the feedback and click **Next question**. After a round ends, choose a topic
-or click **Restart round**. Select a practice mode for weak-topic or mistake
-review rounds. Click **Show hint** before submitting when needed. Use the
-**Progress** tab for the detailed history and statistics; switching tabs preserves
-the current question. Use **Save progress** before exiting, then **Load progress**
-in a later run. Loading replaces history rather than merging it and starts a new
-round in the selected mode; statistics and pending mistakes are recalculated.
-You must confirm before replacing unsaved history or overwriting a saved file.
-A failed/canceled load leaves the current history and round intact.
-This application requires a graphical environment.
-
-Run automated tests without a display:
+On macOS, select JDK 17 if Maven uses a different JDK:
 
 ```sh
-mvn -Djava.awt.headless=true test
+export JAVA_HOME=$(/usr/libexec/java_home -v 17)
+export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
-Panel interaction tests run on Swing's event dispatch thread without a JFrame.
-Actual frame rendering is checked separately on a graphical desktop.
+A graphical desktop is required. Automated tests also run headlessly:
 
-## Save-file behavior
+```sh
+mvn -Djava.awt.headless=true clean verify
+```
 
-- Files store only chronological attempts (question ID, topic, answer, correctness,
-  confidence, hint flag, review flag), not a profile name or personal information.
-- Round position, unsubmitted selections, shown-but-unsubmitted hints, and practice
-  mode are not stored. Loading restarts the currently selected mode and topic.
-- Version 1 uses a UTF-8 tab-separated format with a header and an end/count marker.
-  Unknown versions, incomplete files, invalid fields, unknown IDs, mismatched topics,
-  and correctness inconsistent with the current question bank are rejected as a whole.
-- Loading does not merge, repair, or silently skip invalid records. No current history
-  or save baseline changes unless the entire file passes validation.
-- Limits: 1 MiB and 10,000 attempts per file. Files with invalid UTF-8 are rejected.
-- Save writes a temporary file in the destination directory and then atomically
-  replaces the selected file. If the filesystem does not support atomic replacement,
-  save reports a failure instead of falling back to an unsafe overwrite. The directory
-  must exist and be writable. Previous save status is retained on failure.
-- `.tutormind` files and interrupted save temporary files are ignored by Git.
-  Do not put personal information into them or commit learning history.
-- File validation checks consistency, not authenticity or encryption. The data is
-  plain text; this is a small local course application, not a multi-user storage system.
+## Learning flow
 
-See [acceptance checks](docs/acceptance.md) for the Day 5 walkthrough and
-[storage format](docs/storage-format.md) for field details.
+1. **First-time diagnostic:** 10 fixed introductory questions, two from each Topic.
+   Hints, restart, topic changes, and practice-mode selection are locked. Confidence
+   is recorded. Each submitted answer is saved; reopening continues at the next
+   unanswered diagnostic question. Results appear after the final submission.
+2. **Results:** first-assessment correctness by Topic. These scores do not change
+   when a question is later practiced. They suggest priorities, not mastery labels.
+3. **Start recommended practice:** a round of at most 10 distinct questions with
+   visible reasons. Recommendations are recomputed at the start of each round.
+4. **Review and continue:** mistakes remain pending until a later independent
+   correct answer. Practice modes become freely selectable after the diagnostic.
+   No forced endless Standard/Review/Weak cycle or passing-score requirement.
+
+The question bank contains **50 questions: 10 per Topic**, with five multiple-choice
+and five true/false questions in each. It includes concept checks, small code
+examples, and common misconceptions. Existing IDs and original answer keys are
+preserved. See [question inventory](docs/question-bank.md).
+
+## Explainable recommendation rules
+
+Priority order (ties retain bank order):
+
+1. Pending mistakes most recently answered incorrectly with VERY_SURE confidence.
+   The message asks the learner to check the concept; it does not diagnose a misconception.
+2. Other pending mistakes, requiring a correct answer without a hint.
+3. A latest correct answer that used a hint, requiring independent practice.
+4. A correct answer without a hint but with NOT_SURE confidence: suggest a different
+   question in the same Topic, preferring an unattempted one. A later correct,
+   unhinted answer in that Topic with SOMEWHAT_SURE or VERY_SURE confidence resolves
+   this consolidation suggestion.
+5. Fill remaining places with practice: unseen Topics, then lower historical
+   accuracy, fewer attempts, and Topic enum order. Within each Topic, prefer
+   unattempted questions. Fill one question per Topic per pass for variety.
+
+Recommendation lists are deduplicated and fixed for the round. Mistake review
+also puts high-confidence mistakes first and supports Topic filtering. Weak topics
+first remains available as a full-bank round after the diagnostic; it groups
+questions by unseen/weak Topic. The Topic picker is disabled in global recommended
+and weak-topic modes.
+
+A wrong answer creates a pending mistake. Hinted success keeps an existing mistake
+pending but does not create a new mistake by itself. A later correct answer without
+a hint removes the pending mistake regardless of confidence or practice mode. A
+later error can make it pending again. This is deliberately a small set of rules,
+not a probabilistic learner model.
+
+Overall and Topic accuracy retain the original definition: all valid attempts,
+including diagnostic, review, and hint-assisted answers. High-confidence mistakes
+are incorrect attempts with VERY_SURE confidence. Progress separately shows the
+first diagnostic, recommendation reasons, and hint/review/diagnostic flags. Empty
+history is displayed as no data. Only valid submitted answers create attempts.
+
+## Automatic storage and reset
+
+- Progress is automatically loaded at startup and saved after every valid submission.
+  There is no file chooser and no manual import/export screen.
+- Default file: `~/Documents/TutorMind/progress.tutormind`. Hover over the status
+  bar to see its exact location. This is independent of the launch directory.
+- To isolate a test run: `java -Dtutormind.dataDir=/absolute/test-folder -jar target/tutormind-0.1.0-SNAPSHOT.jar`.
+- A file lock prevents two new app instances from writing the same progress folder.
+  Close the first window before reopening the same profile.
+- Failed saving is visibly reported; unsaved attempts remain in memory. Use **Retry
+  save**. Closing with failed saving requires explicit confirmation to discard.
+- **Clear all learning records** requires confirmation. It writes an empty saved
+  history first, then clears the current profile and restarts the diagnostic.
+  A failed clear preserves the current history. This reset is not undoable.
+- Corrupt startup data is never silently overwritten. The app asks whether to
+  explicitly reset it; declining leaves the file unchanged and does not start practice.
+- Storage uses validated UTF-8 text and atomic file replacement. It stores attempts,
+  including the diagnostic flag; it does not store redundant statistics or transient
+  selections, hint display state, or round position. Non-diagnostic practice starts
+  a new recommended round on reopening. Diagnostic resume is derived from saved IDs.
+- Current writes use format 2. Format 1 can still be read; its records do not count
+  as diagnostic submissions. Old manually selected files are not discovered or
+  deleted automatically. To retain one, with the app closed, copy it to the default
+  file before starting this version, keeping a backup of any existing file.
+- Limits: 10,000 attempts and 1 MiB. Save reports an error rather than silently
+  dropping records. Learning files and lock/temp files must not be committed.
+
+See [acceptance checks](docs/acceptance.md), [storage format](docs/storage-format.md),
+and [implemented class diagram](docs/uml/classes.md).
 
 ## Layout
 
 ```text
 src/main/java/tutormind/
-  Main.java     Application entry point
-  model/        Questions, attempts, confidence, profile, statistics
-  core/         Question bank and practice engine
-  ui/           Practice panel, progress panel, and main frame
-  storage/      Validated, versioned local attempt-history files
-docs/uml/       Future UML diagrams
+  Main.java
+  model/      Questions, attempts, confidence, profile, derived statistics
+  core/       Question bank, learning rules, round engine, saved-baseline tracking
+  ui/         Practice, progress, automatic-save status and reset confirmation
+  storage/    Validated text files and single-writer automatic storage
 ```
 
-The reserved directories contain `.gitkeep` placeholders so Git preserves them;
-no empty business classes are created in advance.
-
-## Five-day plan
-
-1. **Completed:** setup, question hierarchy, 10-question bank, and model/bank tests.
-2. **Completed:** attempts, confidence, derived topic statistics, and basic Swing practice with feedback.
-3. **Completed:** hints, weak-topic selection, mistake review, and progress view.
-4. **Completed:** file save/load, integration checks, UML, and documentation.
-5. User acceptance review and essential fixes.
-
-This is a delivery plan, not an assertion that effort or completion can be
-measured as exactly 20% per day.
-
-Keep commits small and based on completed work. Do not upload student IDs,
-private correspondence, credentials, or personal materials.
+Keep commits based on completed work. Do not upload student IDs, private
+correspondence, credentials, personal materials, or local learning history.

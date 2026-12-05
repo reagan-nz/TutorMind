@@ -50,8 +50,8 @@ class TutorEngineTest {
     @Test
     void exhaustsRoundAndRestartsWithoutDeletingHistory() {
         engine.startTopic(Topic.INHERITANCE);
-        assertEquals(2, engine.getRoundSize());
-        for (int i = 0; i < 2; i++) {
+        assertEquals(10, engine.getRoundSize());
+        for (int i = 0; i < 10; i++) {
             Question q = engine.getCurrentQuestion().orElseThrow();
             engine.submitAnswer(q.getCorrectAnswer(), Confidence.NOT_SURE);
             engine.nextQuestion();
@@ -60,10 +60,10 @@ class TutorEngineTest {
         assertThrows(IllegalStateException.class, () -> engine.submitAnswer("A", Confidence.NOT_SURE));
         assertThrows(IllegalStateException.class, engine::nextQuestion);
         engine.startAll();
-        assertEquals(10, engine.getRoundSize());
+        assertEquals(50, engine.getRoundSize());
         assertEquals(1, engine.getPosition());
-        assertEquals(2, profile.getAttemptHistory().size());
-        assertEquals(new TopicProgress(2, 2, 0), profile.getOverallProgress());
+        assertEquals(10, profile.getAttemptHistory().size());
+        assertEquals(new TopicProgress(10, 10, 0), profile.getOverallProgress());
     }
 
     @Test
@@ -85,13 +85,13 @@ class TutorEngineTest {
     }
 
     @Test
-    void allTenQuestionsCanBeSubmittedOnceWithExpectedAggregate() {
+    void allFiftyQuestionsCanBeSubmittedOnceWithExpectedAggregate() {
         while (engine.getCurrentQuestion().isPresent()) {
             Question q = engine.getCurrentQuestion().orElseThrow();
             engine.submitAnswer(q.getCorrectAnswer(), Confidence.VERY_SURE);
             engine.nextQuestion();
         }
-        assertEquals(new TopicProgress(10, 10, 0), profile.getOverallProgress());
-        for (Topic topic : Topic.values()) assertEquals(new TopicProgress(2, 2, 0), profile.getTopicProgress(topic));
+        assertEquals(new TopicProgress(50, 50, 0), profile.getOverallProgress());
+        for (Topic topic : Topic.values()) assertEquals(new TopicProgress(10, 10, 0), profile.getTopicProgress(topic));
     }
 }

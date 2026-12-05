@@ -8,15 +8,20 @@ import java.util.Locale;
 import javax.swing.*;
 import tutormind.core.QuestionBank;
 import tutormind.core.TutorEngine;
+import tutormind.core.LearningPlan;
 import tutormind.model.*;
 
 public final class PracticePanel extends JPanel {
     private final TutorEngine engine;
+    private final LearningPlan plan;
+    private final JButton recommended = new JButton("Start recommended practice");
+    private final JButton restart = new JButton("Restart round");
+    private final JTextArea guidance = textArea(2);
     private final StudentProfile profile;
     private final Runnable onAttempt;
     private final JComboBox<Object> topic = new JComboBox<>();
     private final JComboBox<String> mode = new JComboBox<>(
-            new String[]{"Standard practice", "Weak topics first", "Mistake review"});
+            new String[]{"Standard practice", "Weak topics first", "Mistake review", "Recommended practice"});
     private final JButton hint = new JButton("Show hint");
     private final JTextArea hintText = textArea(2);
     private final JComboBox<Confidence> confidence = new JComboBox<>(Confidence.values());
@@ -39,6 +44,12 @@ public final class PracticePanel extends JPanel {
         this.onAttempt = java.util.Objects.requireNonNull(onAttempt, "onAttempt");
         this.profile = profile;
         this.engine = new TutorEngine(bank, profile);
+        this.plan = new LearningPlan(bank, profile);
+        mode.setSelectedIndex(3);
+        if (!plan.diagnosticComplete()) engine.startDiagnostic();
+        else engine.startRecommended();
+        recommended.setName("recommended");
+        guidance.setName("guidance");
         setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
         topic.addItem("All topics");
         for (Topic value : Topic.values()) topic.addItem(value);
@@ -59,13 +70,14 @@ public final class PracticePanel extends JPanel {
         JPanel filters = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         filters.add(new JLabel("Topic:"));
         filters.add(topic);
-        JButton restart = new JButton("Restart round");
+
         restart.setName("restart");
         filters.add(restart);
         JPanel controls = new JPanel(new GridLayout(0, 1));
         JPanel modes = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         modes.add(new JLabel("Mode:"));
         modes.add(mode);
+        modes.add(recommended);
         controls.add(modes);
         controls.add(filters);
         header.add(controls, BorderLayout.CENTER);
@@ -74,6 +86,7 @@ public final class PracticePanel extends JPanel {
 
         JPanel content = new JPanel();
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.add(guidance);
         content.add(prompt);
         content.add(answers);
         JPanel hintActions = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
@@ -98,6 +111,10 @@ public final class PracticePanel extends JPanel {
         summary.add(progress);
         add(summary, BorderLayout.SOUTH);
 
+        recommended.addActionListener(e -> {
+            if (mode.getSelectedIndex() != 3) mode.setSelectedIndex(3);
+            else startRound();
+        });
         mode.addActionListener(e -> startRound());
         hint.addActionListener(e -> {
             hintText.setText(engine.showHint());
@@ -122,9 +139,15 @@ public final class PracticePanel extends JPanel {
 
     private void startRound() {
         Object selected = topic.getSelectedItem();
-        boolean weak = mode.getSelectedIndex() == 1;
+        if (!plan.diagnosticComplete()) {
+            engine.startDiagnostic();
+            showQuestion();
+            return;
+        }
+        boolean weak = mode.getSelectedIndex() == 1 || mode.getSelectedIndex() == 3;
         topic.setEnabled(!weak);
-        if (weak) engine.startWeakTopics();
+        if (mode.getSelectedIndex() == 3) engine.startRecommended();
+        else if (weak) engine.startWeakTopics();
         else if (mode.getSelectedIndex() == 2) {
             if (selected instanceof Topic value) engine.startReview(value);
             else engine.startReview();
@@ -142,15 +165,29 @@ public final class PracticePanel extends JPanel {
         answers.removeAll();
         confidence.setSelectedItem(Confidence.NOT_SURE);
         confidence.setEnabled(true);
+        prompt.setRows(4);
         feedback.setText("");
         hintText.setText("");
         next.setEnabled(false);
+        boolean diagnostic = engine.isDiagnosticMode();
+        boolean unlocked = plan.diagnosticComplete();
+        mode.setEnabled(unlocked);
+        topic.setEnabled(unlocked && mode.getSelectedIndex() != 1 && mode.getSelectedIndex() != 3);
+        restart.setEnabled(unlocked);
+        recommended.setEnabled(unlocked);
+        guidance.setText(diagnostic ? "First-time diagnostic: 2 questions per topic. No hints; progress resumes automatically."
+                : engine.getRecommendationReason());
         var current = engine.getCurrentQuestion();
         submit.setEnabled(current.isPresent());
-        hint.setEnabled(current.isPresent());
+        hint.setEnabled(current.isPresent() && !diagnostic);
         if (current.isEmpty()) {
             position.setText("Round complete · " + engine.getRoundSize() + " questions");
-            prompt.setText(engine.isReviewMode()
+            if (diagnostic) {
+                position.setText("Diagnostic complete — choose Start recommended practice");
+                prompt.setRows(7);
+                prompt.setText(plan.diagnosticSummary());
+                guidance.setText("Your results suggest priorities, not a mastery diagnosis. Open Progress for recommendation reasons.");
+            } else prompt.setText(engine.isReviewMode()
                     ? "No more pending mistakes in this round. Restart review to refresh the list, or choose another mode."
                     : "No more questions in this round. Choose a topic or restart to practice again.");
             confidence.setEnabled(false);
@@ -158,6 +195,9 @@ public final class PracticePanel extends JPanel {
             Question q = current.orElseThrow();
             position.setText("Question " + engine.getPosition() + " / " + engine.getRoundSize()
                     + " · " + q.getTopic() + " · " + q.getId());
+            if (diagnostic) position.setText("Diagnostic · "
+                    + (plan.diagnosticQuestions().size() - plan.remainingDiagnostic().size())
+                    + " / " + plan.diagnosticQuestions().size() + " answered · " + q.getTopic());
             prompt.setText(q.getPrompt());
             List<String> labels = q instanceof MultipleChoiceQuestion mc ? mc.getOptions() : List.of("True", "False");
             for (int i = 0; i < labels.size(); i++) {
@@ -185,7 +225,10 @@ public final class PracticePanel extends JPanel {
         Question q = engine.getCurrentQuestion().orElseThrow();
         Attempt attempt = engine.submitAnswer(group.getSelection().getActionCommand(),
                 (Confidence) confidence.getSelectedItem());
-        feedback.setText((attempt.correct() ? "Correct!" : "Incorrect. Correct answer: " + q.getCorrectAnswer())
+        if (engine.isDiagnosticMode()) position.setText("Diagnostic · "
+                + (plan.diagnosticQuestions().size() - plan.remainingDiagnostic().size())
+                + " / " + plan.diagnosticQuestions().size() + " answered · " + q.getTopic());
+        feedback.setText(engine.isDiagnosticMode() ? "Answer recorded. Results appear after the diagnostic." : (attempt.correct() ? "Correct!" : "Incorrect. Correct answer: " + q.getCorrectAnswer())
                 + "\n" + q.getExplanation());
         submit.setEnabled(false);
         hint.setEnabled(false);
@@ -194,6 +237,10 @@ public final class PracticePanel extends JPanel {
         choices.forEach(choice -> choice.setEnabled(false));
         updateProgress();
         onAttempt.run();
+        if (engine.isDiagnosticMode() && plan.diagnosticComplete()) {
+            engine.nextQuestion();
+            showQuestion();
+        }
     }
 
     private void updateProgress() {

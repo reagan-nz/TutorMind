@@ -31,6 +31,13 @@ public final class ProgressSession {
         currentFile = target.toAbsolutePath();
     }
 
+    public void clear(Path target) throws IOException {
+        manager.save(target, List.of());
+        profile.replaceAttempts(List.of());
+        saved = List.of();
+        currentFile = target.toAbsolutePath();
+    }
+
     public void load(Path source) throws IOException {
         List<Attempt> loaded = manager.load(source);
         profile.replaceAttempts(loaded);
