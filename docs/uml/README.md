@@ -5,7 +5,7 @@ sequences explain diagnostic, recommendation, review, and storage behavior.
 
 | Diagram | Description | Editable source |
 |---|---|---|
-| [Use cases](use-cases.svg) | [Nine user goals and their flows](use-cases.md) | [PlantUML](use-cases.puml) |
+| [Use cases](use-cases.svg) | [Five student learning goals](use-cases.md) | [PlantUML](use-cases.puml) |
 | [Classes](classes.svg) | [Class responsibilities](classes.md) | [PlantUML](classes.puml) |
 | [SD-03: Answer and Hint](03-answer-and-hint.svg) | Validation, grading, recording and feedback | [PlantUML](03-answer-and-hint.puml) |
 | [SD-02: Diagnostic](02-diagnostic.svg) | Initial assessment, resume and completion | [PlantUML](02-diagnostic.puml) |
@@ -20,10 +20,12 @@ to Java methods. [Proposal comparison](../proposal-coverage.md) records the desi
 
 ## Reading the diagrams
 
-Student is the user; local files are a storage resource. Optional hints extend
-practice and review, but are unavailable during the diagnostic. Shared objects use
-associations; owned panels and storage objects use composition. Record components
-are immutable.
+Student is modeled as an actor. The use case diagram focuses on learning goals;
+startup, reset, and save retry are supporting flows. Sequence diagrams use
+activation bars and `opt`, `alt`, and `loop` where the implementation branches or
+repeats. Optional hints extend practice and review, but are unavailable during the
+diagnostic. Shared objects use associations; owned panels and storage objects use
+composition. Record components are immutable.
 
 Sequence participants show class roles. Routine constructors, repeated getters and
 collection operations are grouped. Engine methods create their own LearningPlan

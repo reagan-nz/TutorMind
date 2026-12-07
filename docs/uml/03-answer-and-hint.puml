@@ -6,13 +6,15 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-03 — hint, answer validation, grading and recording (UC-03/04/05)
+title SD-03 — hint, answer validation, grading and recording (UC-02/03/04)
 actor Student
 participant PracticePanel as UI
 participant TutorEngine as Engine
 participant "Question\n(concrete subclass)" as Question
 participant StudentProfile as Profile
 participant MainFrame as Frame
+autoactivate on
+loop each question in the practice or review round
 opt learner requests an optional hint before a non-diagnostic answer
   Student -> UI : Show hint
   UI -> Engine : showHint()
@@ -43,12 +45,17 @@ else option selected
     Engine -> Profile : recordAttempt(attempt)
     Engine -> Engine : submitted = true
     Engine --> UI : immutable Attempt
-    UI -> UI : show correctness and explanation; lock choices,\nConfidence, Hint and Submit; enable Next
+    alt answer is correct
+      UI -> UI : show correct feedback and explanation; lock controls; enable Next
+    else answer is incorrect
+      UI -> UI : show correct answer and explanation; lock controls; enable Next
+    end
     note over UI : Diagnostic instead shows "Answer recorded" (SD-02).
     UI -> Profile : getOverallProgress(); getTopicProgress(topic)
     Profile --> UI : derived snapshots; no separate counter updates
     UI -> Frame : onAttempt callback -> saveNow()
     ref over Frame : SD-06 — save snapshot or expose unsaved state
   end
+end
 end
 @enduml

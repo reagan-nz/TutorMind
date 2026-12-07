@@ -6,13 +6,16 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-01 — startup loading and error handling (UC-01)
+title SD-01 — startup loading and error handling (supporting flow)
+actor Student
 participant MainFrame as Frame
 participant AutoSaveStore as Store
 participant ProgressSession as Session
 participant ProgressManager as Manager
 participant StudentProfile as Profile
 participant "Local files" as Files
+autoactivate on
+Student -> Frame : launch TutorMind
 Frame -> Store : open()
 Store -> Files : create directory; acquire progress.lock
 alt lock unavailable or directory cannot open

@@ -6,7 +6,7 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-05 — review selection and derived resolution (UC-05)
+title SD-05 — review selection and derived resolution (UC-04)
 actor Student
 participant PracticePanel as UI
 participant TutorEngine as Engine
@@ -14,6 +14,7 @@ participant LearningPlan as Plan
 participant StudentProfile as Profile
 participant QuestionBank as Bank
 participant ProgressPanel as Progress
+autoactivate on
 Student -> UI : choose Mistake review (optional Topic filter)
 UI -> Engine : startReview() / startReview(topic)
 Engine -> Bank : getAll() / getByTopic(topic)
@@ -31,18 +32,19 @@ alt review snapshot is empty
   UI --> Student : show empty/completed review state; disable answer actions
 else review snapshot has questions
   Engine --> UI : current review question
+  loop each question in the fixed review round
   Student -> UI : submit answer (optional prior Hint)
   ref over UI, Profile : SD-03 — record Attempt; SD-06 — automatic save
-  Student -> Progress : open Progress tab
-  note over Progress : MainFrame tab listener calls refresh().
-  Progress -> Profile : getReviewQuestionIds()
-  Profile -> Profile : recompute pending set from unchanged historical records
-  alt wrong answer
-    Profile --> Progress : ID remains pending
-  else correct with a hint
-    Profile --> Progress : existing pending ID remains
-  else correct without a hint
-    Profile --> Progress : pending ID is removed
+  opt student opens Progress
+    Student -> Progress : open Progress tab
+    Progress -> Profile : getReviewQuestionIds()
+    Profile -> Profile : recompute pending IDs from attempt history
+    Profile --> Progress : derived pending IDs
+    note over Progress : MainFrame tab listener calls refresh().
+  end
+  Student -> UI : Next question
+  UI -> Engine : nextQuestion()
+  Engine --> UI : next question or round complete
   end
 end
 note over Profile

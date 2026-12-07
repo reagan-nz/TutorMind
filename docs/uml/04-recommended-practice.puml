@@ -6,13 +6,14 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-04 — recommendation selection and round snapshot (UC-04)
+title SD-04 — recommendation selection and round snapshot (UC-03)
 actor Student
 participant PracticePanel as UI
 participant TutorEngine as Engine
 participant LearningPlan as Plan
 participant StudentProfile as Profile
 participant QuestionBank as Bank
+autoactivate on
 Student -> UI : Start recommended practice
 UI -> Plan : diagnosticComplete()
 alt incomplete diagnostic

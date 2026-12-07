@@ -6,13 +6,14 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-02 — diagnostic gate, resume and completion (UC-02)
+title SD-02 — diagnostic gate, resume and completion (UC-01)
 actor Student
 participant PracticePanel as UI
 participant LearningPlan as Plan
 participant TutorEngine as Engine
 participant StudentProfile as Profile
 participant MainFrame as Frame
+autoactivate on
 UI -> Plan : diagnosticComplete()
 Plan -> Profile : getAttemptHistory()
 Profile --> Plan : chronological attempts

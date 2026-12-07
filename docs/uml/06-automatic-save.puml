@@ -6,7 +6,8 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-06 — automatic saving and retry (all submitted answers; UC-09)
+title SD-06 — automatic saving and retry (supporting flow)
+actor Student
 participant PracticePanel as UI
 participant MainFrame as Frame
 participant AutoSaveStore as Store
@@ -14,6 +15,9 @@ participant ProgressSession as Session
 participant StudentProfile as Profile
 participant ProgressManager as Manager
 participant "Local files" as Files
+autoactivate on
+Student -> UI : submit answer
+ref over UI, Frame : SD-03 — validate, grade and record Attempt before callback
 UI -> Frame : onAttempt.run() -> saveNow()
 Frame -> Store : save()
 Store -> Store : require held lock and no unrecovered startup error
@@ -36,9 +40,30 @@ else validation or I/O fails
   Session --> Store : exception; old saved baseline retained
   Store --> Frame : exception; current attempts stay in memory
   Frame -> Frame : show error, NOT SAVED status; enable Retry save
+  opt learner selects Retry save
+    Student -> Frame : Retry save
+    Frame -> Store : save current history snapshot
+    Store -> Session : save(fixedPath)
+    Session -> Profile : getAttemptHistory()
+    Profile --> Session : immutable snapshot
+    Session -> Manager : save(path, snapshot)
+    Manager -> Manager : validate records and constraints
+    Manager -> Files : write temporary file; atomic replace
+    alt retry succeeds
+      Manager --> Session : success
+      Session -> Store : update saved baseline
+      Store --> Frame : success
+      Frame -> Frame : show saved status; disable Retry
+    else retry fails
+      Manager --> Session : IOException
+      Session --> Store : exception; baseline unchanged
+      Store --> Frame : exception; dirty history retained
+      Frame -> Frame : keep NOT SAVED status; enable Retry
+    end
+  end
 end
 note over Frame, Session
-  Retry save calls the same path using the current full history, not another submission.
+  Retry save uses current full history, not another submission.
   Closing with dirty history retries save; if it fails, explicit discard confirmation
   is required before disposing the window and releasing the writer lock.
 end note

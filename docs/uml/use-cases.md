@@ -2,119 +2,86 @@
 
 ![Use case diagram](use-cases.svg)
 
-[PlantUML source](use-cases.puml). The actor is Student. Loading, saving and rule
-calculation happen inside the app. Optional Hint extends practice/review before
-submission; it is disabled during the diagnostic.
+[PlantUML source](use-cases.puml). The diagram shows student learning goals.
+Loading, saving, clearing records, and handling save errors are supporting system
+flows, so they are documented in the sequence diagrams rather than listed as
+separate user goals. Optional Hint extends a practice/review session before
+submission and is unavailable during the diagnostic.
 
-## UC-01 — Launch or resume
+## UC-01 — Complete the initial diagnostic
 
-- **Trigger:** Student starts TutorMind on a graphical desktop.
-- **Preconditions:** Supported JDK and accessible progress folder.
-- **Flow:** Acquire the writer lock, validate/load any saved history, create the
-  shared profile and pages, then resume diagnostic or open recommended practice.
-- **Alternatives:** No file starts an empty profile. An unavailable lock/folder
-  stops startup. A bad saved file requires explicit reset; declining retains it.
-- **Result:** Pages share one profile. Unsubmitted choices and ordinary round
-  position are not restored. See [SD-01](01-startup-restore.svg).
-
-## UC-02 — Complete the initial diagnostic
-
-- **Trigger:** Startup finds an incomplete diagnostic.
-- **Preconditions:** Fewer than ten fixed diagnostic IDs have submitted records.
-- **Flow:** Display the next unanswered question, collect answer and Confidence,
-  record/save one diagnostic attempt, then advance. The final submission shows
+- **Trigger:** The student opens TutorMind with an incomplete diagnostic.
+- **Preconditions:** Startup has loaded or initialized the local profile.
+- **Flow:** Show the next unanswered question, collect an answer and confidence,
+  record and automatically save it, then advance. The final submission shows
   first-assessment topic scores and unlocks practice, regardless of score.
-- **Alternatives:** Blank answers create no record. Hint, restart and normal mode
-  controls are disabled. Reopening resumes the next missing ID. Save errors use UC-09.
-- **Result:** One diagnostic record per fixed question. Practice does not rewrite
-  diagnostic results. The Practice panel withholds per-question explanations;
-  Progress can still show partial counts. See [SD-02](02-diagnostic.svg).
+- **Alternatives:** A blank answer creates no record. Hints and ordinary practice
+  controls remain disabled. Reopening resumes the next missing question. A storage
+  error is shown without dropping the in-memory attempt.
+- **Result:** Ten fixed diagnostic attempts can be resumed. Their results remain
+  separate from later practice for the diagnostic summary. Immediate per-question
+  explanations are withheld in this mode.
 
-## UC-03 — Practice standard or weak-topic questions
+## UC-02 — Practice Java/OOP questions
 
-- **Trigger:** Student selects Standard practice or Weak topics first.
-- **Preconditions:** Diagnostic complete.
-- **Flow:** Build a fixed round, collect answer and Confidence, optionally show a
-  Hint, grade/record the answer, show feedback, save, and advance. Standard has
-  50 questions or ten for one topic; Weak mode groups the full bank by unseen then
-  lower-accuracy topics and disables the Topic picker.
-- **Alternatives:** Invalid answers create no record; duplicate submission is
-  blocked. Restart/mode changes discard unsubmitted input but retain history.
-  An exhausted round disables answer actions. Save errors use UC-09.
-- **Result:** No duplicate questions within a round. See [SD-03](03-answer-and-hint.svg).
+- **Trigger:** The student starts Standard or Weak Topics practice, optionally
+  selecting a topic.
+- **Preconditions:** The initial diagnostic is complete.
+- **Flow:** Build a round, answer each question with a confidence rating, optionally
+  view a hint, receive immediate feedback, and advance. Standard practice uses the
+  bank or selected topic. Weak Topics orders unseen topics before lower-accuracy
+  topics and disables the topic picker.
+- **Alternatives:** Invalid or missing answers create no record. Duplicate
+  submissions are blocked. Changing mode/restarting discards unsubmitted input but
+  retains saved attempts. An exhausted round has no active question.
+- **Result:** Each submitted attempt updates shared history, summary statistics,
+  and automatic local saving. See [SD-03](03-answer-and-hint.svg).
 
-## UC-04 — Follow recommended practice
+## UC-03 — Follow recommended practice
 
-- **Trigger:** Student selects Start recommended practice or its mode.
-- **Preconditions:** Diagnostic complete; otherwise the panel redirects to diagnostic.
-- **Flow:** Prioritize high-confidence mistakes, other pending mistakes, Hint-assisted
-  success, then uncertain unhinted success. For uncertain success, choose a different
-  same-topic question unless later consolidated. Fill remaining places using unseen/
-  weaker topics, preferring unattempted questions and one per topic per pass.
-  Store at most ten distinct questions and their reasons, then practice as in UC-03.
-- **Alternatives:** No targeted mistakes still allows practice using filler questions.
-  A later correct, unhinted answer in the same topic with SOMEWHAT_SURE/VERY_SURE
-  resolves an uncertainty suggestion. A running round is not reordered after each answer.
-- **Result:** Questions have visible selection reasons. Restart recomputes the round.
+- **Trigger:** The student starts Recommended practice.
+- **Preconditions:** The initial diagnostic is complete; otherwise the panel
+  redirects to it.
+- **Flow:** Rank high-confidence mistakes, other pending mistakes, hint-assisted
+  successes, and uncertain unhinted successes. Fill remaining places from unseen
+  or weaker topics, preferring unattempted questions and topic variety. Keep up to
+  ten questions with visible reasons, then answer them as in UC-02.
+- **Alternatives:** If there are no targeted questions, the round uses eligible
+  filler questions. A running round is not reordered after each answer; a new round
+  recalculates it.
+- **Result:** A short practice round reflects the history at the time it starts.
   See [SD-04](04-recommended-practice.svg).
 
-## UC-05 — Review mistakes
+## UC-04 — Review mistakes
 
-- **Trigger:** Student selects Mistake review, optionally with a Topic filter.
-- **Preconditions:** Diagnostic complete. The pending list may be empty.
-- **Flow:** Derive pending IDs from history, filter bank questions and prioritize
-  high-confidence mistakes. Present each once. Record/save review answers with
-  immediate feedback; derive pending IDs again when Progress opens or review restarts.
-- **Alternatives:** Empty review shows a completed state. Wrong answers remain
-  pending. Hinted success retains an existing mistake; an independent correct
-  answer removes it in any mode. Save errors use UC-09.
-- **Result:** Old attempts remain unchanged; pending IDs have no duplicates.
-  See [SD-05](05-mistake-review.svg).
+- **Trigger:** The student starts Mistake Review, optionally filtered by topic.
+- **Preconditions:** The initial diagnostic is complete.
+- **Flow:** Derive pending question IDs from attempt history, prioritize
+  high-confidence mistakes, and present each question once. Record and save review
+  attempts with immediate feedback.
+- **Alternatives:** Empty review shows an empty/completed state. Wrong answers stay
+  pending; hinted success leaves an existing mistake pending; a correct answer
+  without a hint clears it. Save errors keep the attempt in memory and report the
+  unsaved state.
+- **Result:** The review list is derived again from history when requested; old
+  attempts are retained. See [SD-05](05-mistake-review.svg).
 
-## UC-06 — Request a hint
+## UC-05 — View progress
 
-- **Trigger:** Student selects Show hint.
-- **Preconditions:** Current non-diagnostic question exists and is unsubmitted.
-- **Flow:** Set `usedHint=true`, display the pre-written hint, and disable repeated
-  Hint clicks. A later submission records the flag without a score penalty.
-- **Alternatives:** Diagnostic, submitted and empty rounds disable Hint. Viewing
-  a hint alone creates no attempt. Next/new round resets its temporary state.
-- **Result:** The hint belongs to the current question; it is saved only with a
-  submitted attempt. See [SD-03](03-answer-and-hint.svg).
+- **Trigger:** The student opens Progress.
+- **Preconditions:** TutorMind has started; empty or incomplete history is allowed.
+- **Flow:** Read the shared profile and show overall/topic performance, confident
+  mistakes, diagnostic results, recommendation reasons, and attempt history.
+- **Alternatives:** Empty history shows no data; long content can be scrolled. The
+  view is read-only and does not submit an answer or reset the current question.
+- **Result:** The student can see the basis for review and recommendations.
+  Accuracy describes recorded answers, not measured mastery.
 
-## UC-07 — View progress
+## Supporting flows
 
-- **Trigger:** Student opens Progress.
-- **Preconditions:** Startup succeeded; empty/incomplete history is allowed.
-- **Flow:** Read the shared profile to display overall/topic accuracy, confident
-  mistakes, pending IDs, diagnostic scores and attempt flags. After diagnostic,
-  show recommendation IDs and reasons.
-- **Alternatives:** Empty history shows no data. Long content scrolls; tables are
-  read-only. Opening the tab does not submit an answer or reset the question.
-- **Result:** Records are unchanged. Accuracy includes diagnostic, review and Hint
-  attempts; it describes recorded performance, not measured mastery.
-
-## UC-08 — Clear learning records
-
-- **Trigger:** Student selects Clear all learning records.
-- **Preconditions:** The app holds the writer lock. Reset is also offered during
-  startup recovery if a file cannot be loaded.
-- **Flow:** Ask for confirmation, atomically save empty history, then clear memory
-  and the saved baseline. Reset temporary inputs, restart diagnostic, refresh
-  Progress and select Practice.
-- **Alternatives:** Declining changes nothing. Failed saving keeps current records.
-  A second writer cannot reset a locked profile.
-- **Result:** Both histories are empty; practice stays locked until diagnostic
-  completion. The reset persists after reopening. See [SD-07](07-clear-history.svg).
-
-## UC-09 — Retry failed saving
-
-- **Trigger:** Student selects Retry save after an automatic save error.
-- **Preconditions:** Current history differs from the saved baseline.
-- **Flow:** Keep unsaved history in memory. After the storage problem is fixed,
-  save the current snapshot and update status/baseline on success.
-- **Alternatives:** Another failure reports unsaved state without duplicating
-  attempts. Closing first retries saving; if that fails, closing requires explicit
-  discard confirmation. Declining keeps the app open.
-- **Result:** The snapshot is saved; Retry is disabled until another unsaved change.
-  See [SD-06](06-automatic-save.svg).
+Starting TutorMind restores saved attempts before selecting the diagnostic or
+recommended practice. Each valid submission is saved automatically. The app also
+offers an explicit, confirmed Clear All action and a retry after save failure.
+These are supporting controls rather than standalone student learning goals;
+their state changes are shown in [SD-01](01-startup-restore.svg),
+[SD-06](06-automatic-save.svg), and [SD-07](07-clear-history.svg).

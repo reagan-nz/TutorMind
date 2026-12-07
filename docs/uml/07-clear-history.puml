@@ -6,7 +6,7 @@ skinparam defaultFontSize 14
 skinparam backgroundColor white
 skinparam ArrowColor #354052
 skinparam sequenceMessageAlign center
-title SD-07 — explicit reset, disk before memory (UC-08)
+title SD-07 — explicit reset, disk before memory (supporting flow)
 actor Student
 participant MainFrame as Frame
 participant AutoSaveStore as Store
@@ -15,6 +15,7 @@ participant ProgressManager as Manager
 participant StudentProfile as Profile
 participant PracticePanel as UI
 participant ProgressPanel as Progress
+autoactivate on
 Student -> Frame : Clear all learning records
 Frame -> Student : irreversible-reset confirmation
 alt decline or close confirmation
