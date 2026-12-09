@@ -3,7 +3,6 @@ package tutormind.storage;
 import java.io.IOException;
 import java.nio.channels.*;
 import java.nio.file.*;
-import tutormind.core.ProgressSession;
 import tutormind.model.StudentProfile;
 
 /** One fixed local file, protected against two running writers. */
@@ -14,9 +13,9 @@ public final class AutoSaveStore implements AutoCloseable {
     private FileLock lock;
     private boolean recoveryRequired;
 
-    public AutoSaveStore(Path file, StudentProfile profile, ProgressManager manager) {
+    public AutoSaveStore(Path file, StudentProfile profile, ProgressRepository repository) {
         this.file = file.toAbsolutePath();
-        this.session = new ProgressSession(profile, manager);
+        this.session = new ProgressSession(profile, repository);
     }
 
     public static Path defaultPath() {

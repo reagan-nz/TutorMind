@@ -1,4 +1,4 @@
-package tutormind.core;
+package tutormind.storage;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -7,7 +7,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import tutormind.model.*;
-import tutormind.storage.ProgressManager;
+import tutormind.core.QuestionBank;
+import tutormind.core.TutorEngine;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProgressSessionTest {
@@ -86,5 +87,22 @@ class ProgressSessionTest {
         assertTrue(profile.getAttemptHistory().isEmpty());
         assertTrue(profile.getReviewQuestionIds().isEmpty());
         assertFalse(session.isDirty());
+    }
+
+    @Test
+    void sessionWorksWithAnyRepositoryImplementation() throws Exception {
+        java.util.Map<Path, List<Attempt>> memory = new java.util.HashMap<>();
+        ProgressRepository inMemory = new ProgressRepository() {
+            @Override public void save(Path target, List<Attempt> history) { memory.put(target, List.copyOf(history)); }
+            @Override public List<Attempt> load(Path source) { return memory.getOrDefault(source, List.of()); }
+        };
+        StudentProfile local = new StudentProfile();
+        ProgressSession memorySession = new ProgressSession(local, inMemory);
+        local.recordAttempt(new Attempt("ENC-01", Topic.ENCAPSULATION, "B", true, Confidence.NOT_SURE));
+        assertTrue(memorySession.isDirty());
+        memorySession.save(directory.resolve("x"));
+        assertFalse(memorySession.isDirty());
+        assertEquals(1, memory.get(directory.resolve("x")).size());
+        assertTrue(new ProgressManager(QuestionBank.createDefault()) instanceof ProgressRepository);
     }
 }

@@ -86,4 +86,14 @@ class LearningPlanTest {
         }
         assertEquals(10, ids.size());
     }
+
+    @Test
+    void weakTopicOrderPutsUnseenTopicsFirstThenLowerAccuracy() {
+        StudentProfile profile = new StudentProfile();
+        profile.recordAttempt(new Attempt("ENC-01", Topic.ENCAPSULATION, "B", true, Confidence.VERY_SURE));
+        profile.recordAttempt(new Attempt("INH-01", Topic.INHERITANCE, "A", false, Confidence.VERY_SURE));
+        List<Topic> order = new LearningPlan(QuestionBank.createDefault(), profile).weakTopicOrder();
+        assertEquals(List.of(Topic.POLYMORPHISM, Topic.STATIC_INSTANCE, Topic.OBJECT_REFERENCES,
+                Topic.INHERITANCE, Topic.ENCAPSULATION), order);
+    }
 }

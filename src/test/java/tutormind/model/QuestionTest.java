@@ -96,4 +96,18 @@ class QuestionTest {
         assertThrows(IllegalArgumentException.class, () -> new TrueFalseQuestion("Q",
                 Topic.INHERITANCE, "P", "H", " ", true));
     }
+
+    @Test
+    void eachQuestionTypeNormalizesAndListsItsOwnChoices() {
+        MultipleChoiceQuestion mc = new MultipleChoiceQuestion("M1", Topic.ENCAPSULATION, "p", "h", "e",
+                List.of("One", "Two", "Three"), 2);
+        TrueFalseQuestion tf = new TrueFalseQuestion("T1", Topic.INHERITANCE, "p", "h", "e", true);
+        Question[] questions = {mc, tf};
+        assertEquals("C", questions[0].normalizeAnswer(" c "));
+        assertEquals("true", questions[1].normalizeAnswer(" TRUE "));
+        assertEquals(List.of("A", "B", "C"), mc.getAnswerKeys());
+        assertEquals(List.of("true", "false"), tf.getAnswerKeys());
+        assertEquals("B. Two", mc.getChoiceLabel("B"));
+        assertEquals("False", tf.getChoiceLabel("false"));
+    }
 }

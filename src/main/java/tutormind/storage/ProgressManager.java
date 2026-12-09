@@ -13,7 +13,7 @@ import tutormind.core.QuestionBank;
 import tutormind.model.*;
 
 /** Versioned plain-text attempt history. No Java object deserialization. */
-public final class ProgressManager {
+public final class ProgressManager implements ProgressRepository {
     public static final int MAX_ATTEMPTS = 10_000;
     public static final int MAX_BYTES = 1_048_576;
     private static final String HEADER = "TUTORMIND\t2";
@@ -23,6 +23,7 @@ public final class ProgressManager {
         this.bank = Objects.requireNonNull(bank, "bank");
     }
 
+    @Override
     public void save(Path target, List<Attempt> history) throws IOException {
         List<Attempt> snapshot = List.copyOf(history);
         if (snapshot.size() > MAX_ATTEMPTS) throw new IOException("Too many attempts (maximum 10000)");
@@ -49,6 +50,7 @@ public final class ProgressManager {
         }
     }
 
+    @Override
     public List<Attempt> load(Path source) throws IOException {
         byte[] bytes;
         try (var input = Files.newInputStream(source)) {
@@ -87,7 +89,7 @@ public final class ProgressManager {
     private void validateDiagnostics(List<Attempt> history) throws IOException {
         var ids = new java.util.HashSet<String>();
         var allowed = new java.util.HashSet<String>();
-        for (Question q : new tutormind.core.LearningPlan(bank, new StudentProfile()).diagnosticQuestions()) allowed.add(q.getId());
+        for (Question q : bank.getDiagnosticSet()) allowed.add(q.getId());
         for (Attempt attempt : history) if (attempt.diagnostic()) {
             if (!allowed.contains(attempt.questionId()) || !ids.add(attempt.questionId())) {
                 throw new IOException("Invalid or duplicate diagnostic question: " + attempt.questionId());

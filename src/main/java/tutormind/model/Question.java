@@ -1,5 +1,6 @@
 package tutormind.model;
 
+import java.util.List;
 import java.util.Objects;
 
 /** Immutable question definition; student responses belong to attempts. */
@@ -38,4 +39,13 @@ public abstract class Question {
     public abstract boolean isValidAnswer(String answer);
 
     public abstract String getCorrectAnswer();
+
+    /** Converts a valid response to the stored form; each question type defines its own format. */
+    public abstract String normalizeAnswer(String answer);
+
+    /** Answer keys the learner can choose, in display order. */
+    public abstract List<String> getAnswerKeys();
+
+    /** Text shown beside one answer key. */
+    public abstract String getChoiceLabel(String key);
 }

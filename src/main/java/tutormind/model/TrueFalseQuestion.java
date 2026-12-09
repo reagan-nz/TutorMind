@@ -1,5 +1,8 @@
 package tutormind.model;
 
+import java.util.List;
+import java.util.Locale;
+
 public final class TrueFalseQuestion extends Question {
     private final boolean correctAnswer;
 
@@ -23,5 +26,20 @@ public final class TrueFalseQuestion extends Question {
     @Override
     public String getCorrectAnswer() {
         return Boolean.toString(correctAnswer);
+    }
+
+    @Override
+    public String normalizeAnswer(String answer) {
+        return answer.strip().toLowerCase(Locale.ROOT);
+    }
+
+    @Override
+    public List<String> getAnswerKeys() {
+        return List.of("true", "false");
+    }
+
+    @Override
+    public String getChoiceLabel(String key) {
+        return "true".equals(normalizeAnswer(key)) ? "True" : "False";
     }
 }

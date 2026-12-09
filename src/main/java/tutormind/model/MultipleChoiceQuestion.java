@@ -2,6 +2,7 @@ package tutormind.model;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 public final class MultipleChoiceQuestion extends Question {
     private final List<String> options;
@@ -43,5 +44,20 @@ public final class MultipleChoiceQuestion extends Question {
     @Override
     public String getCorrectAnswer() {
         return String.valueOf((char) ('A' + correctOptionIndex));
+    }
+
+    @Override
+    public String normalizeAnswer(String answer) {
+        return answer.strip().toUpperCase(Locale.ROOT);
+    }
+
+    @Override
+    public List<String> getAnswerKeys() {
+        return IntStream.range(0, options.size()).mapToObj(i -> String.valueOf((char) ('A' + i))).toList();
+    }
+
+    @Override
+    public String getChoiceLabel(String key) {
+        return key + ". " + options.get(normalizeAnswer(key).charAt(0) - 'A');
     }
 }

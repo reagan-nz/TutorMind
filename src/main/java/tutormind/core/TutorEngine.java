@@ -3,10 +3,9 @@ package tutormind.core;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.HashSet;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import tutormind.model.*;
@@ -37,7 +36,7 @@ public final class TutorEngine {
     public void startRecommended() {
         var recommendations = new LearningPlan(bank, profile).recommendations();
         start(recommendations.stream().map(LearningPlan.Recommendation::question).toList(), false);
-        Map<String, String> map = new java.util.HashMap<>();
+        Map<String, String> map = new HashMap<>();
         for (var recommendation : recommendations) map.put(recommendation.question().getId(), recommendation.reason());
         reasons = Map.copyOf(map);
     }
@@ -51,17 +50,10 @@ public final class TutorEngine {
     public void startAll() { start(bank.getAll(), false); }
     public void startTopic(Topic topic) { start(bank.getByTopic(topic), false); }
 
-    /** Unseen topics first, then lowest accuracy; ties use fewer attempts and enum order. */
+    /** Questions grouped by LearningPlan's weak-topic order. */
     public void startWeakTopics() {
-        Map<Topic, TopicProgress> stats = new EnumMap<>(Topic.class);
-        for (Topic topic : Topic.values()) stats.put(topic, profile.getTopicProgress(topic));
-        List<Topic> topics = new ArrayList<>(List.of(Topic.values()));
-        topics.sort(Comparator.<Topic>comparingInt(t -> stats.get(t).attempts() == 0 ? 0 : 1)
-                .thenComparingDouble(t -> stats.get(t).accuracy())
-                .thenComparingInt(t -> stats.get(t).attempts())
-                .thenComparingInt(Topic::ordinal));
         List<Question> questions = new ArrayList<>();
-        for (Topic topic : topics) questions.addAll(bank.getByTopic(topic));
+        for (Topic topic : new LearningPlan(bank, profile).weakTopicOrder()) questions.addAll(bank.getByTopic(topic));
         start(questions, false);
     }
 
@@ -110,8 +102,7 @@ public final class TutorEngine {
         if (submitted) throw new IllegalStateException("Already submitted");
         Objects.requireNonNull(confidence, "confidence");
         if (!question.isValidAnswer(answer)) throw new IllegalArgumentException("Select a valid answer");
-        String normalized = answer.strip().toUpperCase(Locale.ROOT);
-        if (question instanceof TrueFalseQuestion) normalized = normalized.toLowerCase(Locale.ROOT);
+        String normalized = question.normalizeAnswer(answer);
         Attempt attempt = new Attempt(question.getId(), question.getTopic(), normalized,
                 question.checkAnswer(normalized), confidence, usedHint, reviewMode, diagnosticMode);
         profile.recordAttempt(attempt);

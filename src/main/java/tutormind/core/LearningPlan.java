@@ -14,10 +14,18 @@ public final class LearningPlan {
         this.profile = Objects.requireNonNull(profile);
     }
 
-    public List<Question> diagnosticQuestions() {
-        List<Question> questions = new ArrayList<>();
-        for (Topic topic : Topic.values()) questions.addAll(bank.getByTopic(topic).stream().limit(2).toList());
-        return List.copyOf(questions);
+    public List<Question> diagnosticQuestions() { return bank.getDiagnosticSet(); }
+
+    /** Unseen topics first, then lowest accuracy; ties use fewer attempts and enum order. */
+    public List<Topic> weakTopicOrder() {
+        Map<Topic, TopicProgress> stats = new EnumMap<>(Topic.class);
+        for (Topic topic : Topic.values()) stats.put(topic, profile.getTopicProgress(topic));
+        List<Topic> topics = new ArrayList<>(List.of(Topic.values()));
+        topics.sort(Comparator.<Topic>comparingInt(t -> stats.get(t).attempts() == 0 ? 0 : 1)
+                .thenComparingDouble(t -> stats.get(t).accuracy())
+                .thenComparingInt(t -> stats.get(t).attempts())
+                .thenComparingInt(Topic::ordinal));
+        return List.copyOf(topics);
     }
 
     public List<Question> remainingDiagnostic() {
@@ -85,10 +93,7 @@ public final class LearningPlan {
         }
         List<Recommendation> result = new ArrayList<>(targets.values());
         result.sort(Comparator.comparingInt(Recommendation::priority));
-        List<Topic> topics = new ArrayList<>(List.of(Topic.values()));
-        topics.sort(Comparator.<Topic>comparingInt(t -> profile.getTopicProgress(t).attempts() == 0 ? 0 : 1)
-                .thenComparingDouble(t -> profile.getTopicProgress(t).accuracy())
-                .thenComparingInt(t -> profile.getTopicProgress(t).attempts()).thenComparingInt(Topic::ordinal));
+        List<Topic> topics = weakTopicOrder();
         List<List<Question>> groups = new ArrayList<>();
         for (Topic topic : topics) {
             List<Question> candidates = new ArrayList<>(bank.getByTopic(topic));

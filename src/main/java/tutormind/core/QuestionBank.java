@@ -39,6 +39,13 @@ public final class QuestionBank {
         return questions.stream().filter(q -> q.getTopic() == topic).toList();
     }
 
+    /** The fixed initial assessment: the first two questions of each topic, in topic order. */
+    public List<Question> getDiagnosticSet() {
+        List<Question> result = new ArrayList<>();
+        for (Topic topic : Topic.values()) result.addAll(getByTopic(topic).stream().limit(2).toList());
+        return List.copyOf(result);
+    }
+
     public static QuestionBank createDefault() {
         List<Question> questions = new ArrayList<>(List.of(
             new MultipleChoiceQuestion("ENC-01", Topic.ENCAPSULATION,
