@@ -14,6 +14,7 @@ import tutormind.model.*;
 public final class TutorEngine {
     private final QuestionBank bank;
     private final StudentProfile profile;
+    private final LearningPlan plan;
     private List<Question> round = List.of();
     private int index;
     private boolean submitted;
@@ -25,16 +26,17 @@ public final class TutorEngine {
     public TutorEngine(QuestionBank bank, StudentProfile profile) {
         this.bank = Objects.requireNonNull(bank, "bank");
         this.profile = Objects.requireNonNull(profile, "profile");
+        this.plan = new LearningPlan(bank, profile);
         startAll();
     }
 
     public void startDiagnostic() {
-        start(new LearningPlan(bank, profile).remainingDiagnostic(), false);
+        start(plan.remainingDiagnostic(), false);
         diagnosticMode = true;
     }
 
     public void startRecommended() {
-        var recommendations = new LearningPlan(bank, profile).recommendations();
+        var recommendations = plan.recommendations();
         start(recommendations.stream().map(LearningPlan.Recommendation::question).toList(), false);
         Map<String, String> map = new HashMap<>();
         for (var recommendation : recommendations) map.put(recommendation.question().getId(), recommendation.reason());
@@ -53,7 +55,7 @@ public final class TutorEngine {
     /** Questions grouped by LearningPlan's weak-topic order. */
     public void startWeakTopics() {
         List<Question> questions = new ArrayList<>();
-        for (Topic topic : new LearningPlan(bank, profile).weakTopicOrder()) questions.addAll(bank.getByTopic(topic));
+        for (Topic topic : plan.weakTopicOrder()) questions.addAll(bank.getByTopic(topic));
         start(questions, false);
     }
 
@@ -62,7 +64,6 @@ public final class TutorEngine {
 
     private void startReviewQuestions(List<Question> candidates) {
         var pending = new HashSet<>(profile.getReviewQuestionIds());
-        LearningPlan plan = new LearningPlan(bank, profile);
         start(candidates.stream().filter(q -> pending.contains(q.getId()))
                 .sorted(Comparator.comparingInt(q -> plan.reviewPriority(q.getId()))).toList(), true);
     }

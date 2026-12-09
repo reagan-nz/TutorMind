@@ -29,7 +29,10 @@ sequenceDiagram
   deactivate lp
   p->>e: startDiagnostic()
   activate e
-  e->>e: remainingDiagnostic() via new LearningPlan
+  e->>lp: remainingDiagnostic()
+  activate lp
+  lp-->>e: remaining questions
+  deactivate lp
   e->>e: start(questions, false)
   deactivate e
   p->>p: showQuestion()

@@ -1,5 +1,5 @@
 """Generate UML class diagrams (Graphviz) for TutorMind with full members."""
-import html, subprocess, sys
+import html, re, subprocess, sys
 
 def esc(s):
     return html.escape(s, quote=False)
@@ -37,11 +37,18 @@ def node(name, stereo=None, attrs=(), ops=(), abstract=False, ref=False, statics
         if not items:
             return '<TR><TD ALIGN="LEFT" BORDER="0"> </TD></TR>'
         out = ""
+        style = (False, False)
         for it in items:
-            txt = esc(it)
-            if any(it.strip(",") == x or x.startswith(it.rstrip(",")) for x in statics):
+            cont = it.startswith("      ")
+            if not cont:
+                style = (any(it.strip(",") == x or x.startswith(it.rstrip(",")) for x in statics),
+                         any(x.startswith(it.rstrip(",")) for x in abstract_ops))
+            txt = esc(it.strip())
+            if cont:
+                txt = "&#160;" * 6 + txt
+            if style[0]:
                 txt = f"<U>{txt}</U>"
-            if any(x.startswith(it.rstrip(",")) for x in abstract_ops):
+            if style[1]:
                 txt = f"<I>{txt}</I>"
             out += f'<TR><TD ALIGN="LEFT" BALIGN="LEFT" BORDER="0">{txt}</TD></TR>'
         return out
@@ -80,6 +87,13 @@ def render(name, title, nodes, edges, rankdir="TB", extra=""):
     lines.append("}")
     dot = "\n".join(lines)
     subprocess.run(["dot", "-Tsvg", "-o", f"{name}.svg"], input=dot.encode(), check=True)
+    svg = open(f"{name}.svg", encoding="utf-8").read()
+    # keep the indent of wrapped signature lines (SVG collapses ordinary leading spaces)
+    def indent(m):
+        x = float(m.group(2)) + 16
+        return f'{m.group(1)}x="{x:.1f}"{m.group(3)}>'
+    svg = re.sub(r'(<text [^>]*?)x="([\d.]+)"([^>]*)>[\s\u00a0]+(?=\S)', indent, svg)
+    open(f"{name}.svg", "w", encoding="utf-8").write(svg)
 
 # ---------------- CD-1 model ----------------
 Q_OPS_ABS = ["+checkAnswer(answer: String): boolean", "+isValidAnswer(answer: String): boolean",
@@ -124,7 +138,7 @@ model_nodes = [
              "+attempts(): int", "+correct(): int", "+confidentMistakes(): int", "+accuracy(): double"])),
     ("StudentProfile", node("StudentProfile",
         attrs=["-attempts: List<Attempt>"],
-        ops=["+recordAttempt(attempt: Attempt): void", "+replaceAttempts(history: List<Attempt>): void",
+        ops=["+StudentProfile()", "+recordAttempt(attempt: Attempt): void", "+replaceAttempts(history: List<Attempt>): void",
              "+getAttemptHistory(): List<Attempt>", "+getTopicProgress(topic: Topic): TopicProgress",
              "+getOverallProgress(): TopicProgress", "+getReviewQuestionIds(): List<String>",
              "-summarize(history: List<Attempt>): TopicProgress"])),
@@ -155,7 +169,7 @@ core_nodes = [
              "      hint: String, explanation: String): Question"],
         statics=["~create(): List<Question>"])),
     ("TutorEngine", node("TutorEngine",
-        attrs=["-bank: QuestionBank", "-profile: StudentProfile", "-round: List<Question>", "-index: int",
+        attrs=["-bank: QuestionBank", "-profile: StudentProfile", "-plan: LearningPlan", "-round: List<Question>", "-index: int",
                "-submitted: boolean", "-usedHint: boolean", "-reviewMode: boolean", "-diagnosticMode: boolean",
                "-reasons: Map<String, String>"],
         ops=["+TutorEngine(bank: QuestionBank, profile: StudentProfile)",
@@ -173,10 +187,11 @@ core_nodes = [
              "+diagnosticQuestions(): List<Question>", "+remainingDiagnostic(): List<Question>",
              "+diagnosticComplete(): boolean", "+diagnosticSummary(): String",
              "+weakTopicOrder(): List<Topic>", "+reviewPriority(id: String): int",
-             "+recommendations(): List<Recommendation>"])),
+             "+recommendations(): List<LearningPlan.Recommendation>"])),
     ("Recommendation", node("LearningPlan.Recommendation", stereo="record",
         attrs=["-question: Question", "-priority: int", "-reason: String"],
-        ops=["+question(): Question", "+priority(): int", "+reason(): String"])),
+        ops=["+Recommendation(question: Question, priority: int, reason: String)",
+             "+question(): Question", "+priority(): int", "+reason(): String"])),
     ("ProgressRepository", node("ProgressRepository", stereo="interface", attrs=[],
         ops=["+save(target: Path, history: List<Attempt>): void", "+load(source: Path): List<Attempt>"],
         abstract_ops=["+save(target: Path, history: List<Attempt>): void", "+load(source: Path): List<Attempt>"])),
@@ -215,7 +230,7 @@ core_edges = [
     ("ExtraQuestions", "TrueFalseQuestion", "dep", {"label": " «create»"}),
     ("TutorEngine", "QuestionBank", "assoc", {"headlabel": "1"}),
     ("TutorEngine", "StudentProfile", "assoc", {"headlabel": "1"}),
-    ("TutorEngine", "LearningPlan", "dep", {"label": " «create»"}),
+    ("TutorEngine", "LearningPlan", "compose", {"headlabel": "1"}),
     ("TutorEngine", "Question", "assoc", {"headlabel": "0..*", "label": " round"}),
     ("TutorEngine", "Attempt", "dep", {"label": " «create»"}),
     ("LearningPlan", "QuestionBank", "assoc", {"headlabel": "1"}),
@@ -226,6 +241,7 @@ core_edges = [
     ("ProgressManager", "QuestionBank", "assoc", {"headlabel": "1", "label": " validates IDs"}),
     ("ProgressSession", "ProgressRepository", "assoc", {"headlabel": "1"}),
     ("ProgressSession", "StudentProfile", "assoc", {"headlabel": "1"}),
+    ("ProgressSession", "Attempt", "assoc", {"headlabel": "0..*", "label": " saved"}),
     ("AutoSaveStore", "ProgressSession", "compose", {"headlabel": "1", "taillabel": "1"}),
     ("AutoSaveStore", "AutoCloseable", "realize"),
 ]
@@ -254,7 +270,7 @@ ui_nodes = [
         ops=["+PracticePanel(bank: QuestionBank, profile: StudentProfile)",
              "+PracticePanel(bank: QuestionBank, profile: StudentProfile, onAttempt: Runnable)",
              "+startRecommendedPractice(): void", "+startMistakeReview(): void", "+resetAfterLoad(): void",
-             "-startRound(): void", "-showQuestion(): void", "-submit(): void", "-updateProgress(): void",
+             "-startRound(): void", "-selectedTopic(): Topic", "-showQuestion(): void", "-submit(): void", "-updateProgress(): void",
              "-format(stats: TopicProgress): String", "-textArea(rows: int): JTextArea"],
         statics=["-textArea(rows: int): JTextArea"])),
     ("ProgressPanel", node("ProgressPanel",
@@ -288,6 +304,7 @@ ui_edges = [
     ("PracticePanel", "TutorEngine", "compose", {"headlabel": "1"}),
     ("PracticePanel", "LearningPlan", "assoc", {"headlabel": "1"}),
     ("PracticePanel", "StudentProfile", "assoc", {"headlabel": "1"}),
+    ("PracticePanel", "Confidence", "dep", {"label": " uses"}),
     ("ProgressPanel", "LearningPlan", "assoc", {"headlabel": "1"}),
     ("ProgressPanel", "StudentProfile", "assoc", {"headlabel": "1"}),
     ("HomePanel", "StudentProfile", "assoc", {"headlabel": "1"}),
@@ -350,5 +367,5 @@ diagram("CD6-frame", "CD-6  Application window and main menu (tutormind.ui)",
         ["JFrame", "JPanel", "PracticePanel", "ProgressPanel", "AutoSaveStore", "ProgressManager", "QuestionBank",
          "StudentProfile"], rankdir="LR")
 diagram("CD7-panels", "CD-7  Practice and progress views (tutormind.ui)",
-        ["PracticePanel", "ProgressPanel"], ["JPanel", "TutorEngine", "LearningPlan", "StudentProfile"], rankdir="LR")
+        ["PracticePanel", "ProgressPanel"], ["JPanel", "TutorEngine", "LearningPlan", "StudentProfile", "Confidence"], rankdir="LR")
 print("ok")

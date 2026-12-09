@@ -142,7 +142,7 @@ public final class PracticePanel extends JPanel {
     }
 
     private void startRound() {
-        Object selected = topic.getSelectedItem();
+        Topic selected = selectedTopic();
         if (!plan.diagnosticComplete()) {
             engine.startDiagnostic();
             showQuestion();
@@ -153,11 +153,17 @@ public final class PracticePanel extends JPanel {
         if (mode.getSelectedIndex() == 3) engine.startRecommended();
         else if (weak) engine.startWeakTopics();
         else if (mode.getSelectedIndex() == 2) {
-            if (selected instanceof Topic value) engine.startReview(value);
+            if (selected != null) engine.startReview(selected);
             else engine.startReview();
-        } else if (selected instanceof Topic value) engine.startTopic(value);
+        } else if (selected != null) engine.startTopic(selected);
         else engine.startAll();
         showQuestion();
+    }
+
+    /** The chosen topic, or null for "All topics" (the first entry). */
+    private Topic selectedTopic() {
+        int index = topic.getSelectedIndex();
+        return index <= 0 ? null : Topic.values()[index - 1];
     }
 
     /** A loaded profile invalidates the previous round's submission and hint state. */
