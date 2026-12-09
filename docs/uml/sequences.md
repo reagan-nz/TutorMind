@@ -1,7 +1,6 @@
 # Sequence diagrams
 
-One diagram per use case plus two supporting flows. Sources are the `.mmd` files
-(Mermaid); every message is a method in the Java code.
+One diagram per use case, plus startup and automatic saving.
 
 | Diagram | Use case | Main calls |
 |---|---|---|

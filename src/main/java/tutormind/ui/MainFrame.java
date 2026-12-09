@@ -109,14 +109,14 @@ public final class MainFrame extends JFrame {
 
     private void showFailure(IOException exception) {
         refreshStatus();
-        fileStatus.setText("  NOT SAVED — keep this window open and retry");
+        fileStatus.setText("  NOT SAVED. Keep this window open and retry.");
         JOptionPane.showMessageDialog(this,
                 "Automatic saving failed. Current attempts remain in memory.\n" + exception.getMessage(),
                 "Progress storage error", JOptionPane.ERROR_MESSAGE);
     }
 
     private void refreshStatus() {
-        fileStatus.setText(store.isDirty() ? "  Unsaved attempts — retry saving before closing"
+        fileStatus.setText(store.isDirty() ? "  Unsaved attempts. Retry saving before closing."
                 : "  Progress saved automatically · resumes next time");
         fileStatus.setToolTipText(store.getFile().toString());
         retry.setEnabled(store.isDirty());

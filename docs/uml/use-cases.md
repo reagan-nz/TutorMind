@@ -2,8 +2,7 @@
 
 ![Use case diagram](use-cases.svg)
 
-The Student is the only actor. Startup, loading and automatic saving are supporting system flows
-(SD-08, SD-09), not student goals. Buttons such as *Next question* are steps inside a use case.
+The Student is the only actor.
 
 ## UC-01 Complete initial diagnostic
 

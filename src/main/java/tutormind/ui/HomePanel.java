@@ -23,7 +23,7 @@ public final class HomePanel extends JPanel {
         Objects.requireNonNull(onReview, "onReview");
         Objects.requireNonNull(onProgress, "onProgress");
         setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
-        JLabel title = new JLabel("TutorMind — Rule-based Java/OOP Tutor");
+        JLabel title = new JLabel("TutorMind: Rule-based Java/OOP Tutor");
         title.setFont(title.getFont().deriveFont(22f));
         JLabel subtitle = new JLabel("<html>Practice encapsulation, inheritance, polymorphism, static vs. instance members "
                 + "and object references. Hints, explanations, confidence ratings and mistake review help you "
@@ -55,7 +55,7 @@ public final class HomePanel extends JPanel {
     public void refresh() {
         TopicProgress overall = profile.getOverallProgress();
         int pending = profile.getReviewQuestionIds().size();
-        status.setText(overall.attempts() == 0 ? "No attempts yet — start with the 10-question diagnostic."
+        status.setText(overall.attempts() == 0 ? "No attempts yet. Start with the 10-question diagnostic."
                 : String.format(Locale.ROOT, "Overall: %d / %d correct (%.1f%%) · Pending mistakes: %d",
                         overall.correct(), overall.attempts(), overall.accuracy() * 100, pending));
         review.setText(pending == 0 ? "Review mistakes" : "Review mistakes (" + pending + " pending)");

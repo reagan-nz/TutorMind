@@ -6,8 +6,7 @@ out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBo
        'font-family="Helvetica, Arial, sans-serif">',
        '<defs><marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" '
        'orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#222" stroke-width="1.4"/></marker></defs>',
-       f'<rect width="{W}" height="{H}" fill="white"/>',
-       '<text x="490" y="26" text-anchor="middle" font-size="15">UC-0  TutorMind use case diagram</text>']
+       f'<rect width="{W}" height="{H}" fill="white"/>']
 
 # system boundary
 bx, by, bw, bh = 210, 48, 740, 572

@@ -65,7 +65,7 @@ EDGE = {
 
 def render(name, title, nodes, edges, rankdir="TB", extra=""):
     lines = [f'digraph "{name}" {{',
-             f'  graph [rankdir={rankdir}, fontname="Helvetica", fontsize=13, labelloc=t, label="{title}", '
+             f'  graph [rankdir={rankdir}, fontname="Helvetica", fontsize=13, '
              f'nodesep=0.45, ranksep=0.6, splines=spline, pad=0.2];',
              '  node [shape=plain, fontname="Helvetica", fontsize=10.5];',
              '  edge [fontname="Helvetica", fontsize=9.5, color="#333333"];', extra]

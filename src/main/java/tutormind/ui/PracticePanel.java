@@ -71,7 +71,7 @@ public final class PracticePanel extends JPanel {
         feedback.setName("feedback");
         progress.setName("progress");
         JPanel header = new JPanel(new BorderLayout(8, 8));
-        JLabel title = new JLabel("TutorMind — OOP Practice");
+        JLabel title = new JLabel("TutorMind: OOP Practice");
         title.setFont(title.getFont().deriveFont(20f));
         header.add(title, BorderLayout.NORTH);
         JPanel filters = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
@@ -114,7 +114,7 @@ public final class PracticePanel extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         add(scroll, BorderLayout.CENTER);
         JPanel summary = new JPanel(new BorderLayout());
-        summary.setBorder(BorderFactory.createTitledBorder("Progress — all loaded and current attempts"));
+        summary.setBorder(BorderFactory.createTitledBorder("Progress (all attempts)"));
         summary.add(progress);
         add(summary, BorderLayout.SOUTH);
 
@@ -199,7 +199,7 @@ public final class PracticePanel extends JPanel {
         if (current.isEmpty()) {
             position.setText("Round complete · " + engine.getRoundSize() + " questions");
             if (diagnostic) {
-                position.setText("Diagnostic complete — choose Start recommended practice");
+                position.setText("Diagnostic complete. Choose Start recommended practice.");
                 prompt.setRows(7);
                 prompt.setText(plan.diagnosticSummary());
                 guidance.setText("Your results suggest priorities, not a mastery diagnosis. Open Progress for recommendation reasons.");

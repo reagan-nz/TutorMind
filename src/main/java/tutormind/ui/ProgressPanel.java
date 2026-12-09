@@ -89,7 +89,7 @@ public final class ProgressPanel extends JPanel {
         StringBuilder suggestions = new StringBuilder(plan.diagnosticSummary());
         if (!plan.diagnosticComplete()) suggestions.append("Complete the diagnostic to unlock practice.\n");
         else for (var recommendation : plan.recommendations()) {
-            suggestions.append(recommendation.question().getId()).append(" — ")
+            suggestions.append(recommendation.question().getId()).append(": ")
                     .append(recommendation.reason()).append('\n');
         }
         recommendations.setText(suggestions.toString());
