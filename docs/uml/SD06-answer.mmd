@@ -1,0 +1,64 @@
+sequenceDiagram
+  actor S as Student
+  participant p as panel:PracticePanel
+  participant e as engine:TutorEngine
+  participant q as question:Question
+  participant pr as profile:StudentProfile
+  participant f as frame:MainFrame
+  Note over S,p: a question is on screen (from SD-01, SD-02, SD-03 or SD-04)
+  opt student clicks "Show hint" (not in the diagnostic)
+    S->>p: click "Show hint"
+    activate p
+    p->>e: showHint()
+    activate e
+    e->>e: usedHint = true
+    e->>q: getHint()
+    activate q
+    q-->>e: hint
+    deactivate q
+    e-->>p: hint
+    deactivate e
+    p-->>S: show hint
+    deactivate p
+  end
+  S->>p: choose answer, rate confidence, click "Submit answer"
+  activate p
+  p->>p: submit()
+  activate p
+  alt no answer or no confidence selected
+    p-->>S: ask for the missing input (no Attempt recorded)
+  else answer and confidence selected
+    p->>e: submitAnswer(answer, confidence)
+    activate e
+    e->>q: isValidAnswer(answer)
+    activate q
+    q-->>e: true
+    deactivate q
+    e->>q: normalizeAnswer(answer)
+    activate q
+    q-->>e: normalized
+    deactivate q
+    e->>q: checkAnswer(normalized)
+    activate q
+    q-->>e: correct
+    deactivate q
+    create participant a as attempt:Attempt
+    e->>a: «create» Attempt(id, topic, normalized, correct, confidence, usedHint, reviewMode, diagnosticMode)
+    e->>pr: recordAttempt(attempt)
+    activate pr
+    deactivate pr
+    e->>e: submitted = true
+    e-->>p: attempt
+    deactivate e
+    p->>q: getExplanation()
+    activate q
+    q-->>p: explanation
+    deactivate q
+    p-->>S: "Correct!" or "Incorrect. Correct answer: X" + explanation
+    p->>f: onAttempt.run() → saveNow()
+    activate f
+    Note over pr,f: ref SD-09 Save progress automatically
+    deactivate f
+  end
+  deactivate p
+  deactivate p

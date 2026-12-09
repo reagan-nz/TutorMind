@@ -1,0 +1,55 @@
+sequenceDiagram
+  actor S as Student
+  participant h as home:HomePanel
+  participant f as frame:MainFrame
+  participant p as panel:PracticePanel
+  participant e as engine:TutorEngine
+  participant b as bank:QuestionBank
+  participant pr as profile:StudentProfile
+  participant lp as plan:LearningPlan
+  S->>h: click "Review mistakes (n pending)"
+  activate h
+  h->>f: onReview.run() → openReview()
+  activate f
+  f->>p: startMistakeReview()
+  activate p
+  p->>p: startRound()
+  activate p
+  alt a Topic is selected
+    p->>e: startReview(topic)
+    activate e
+    e->>b: getByTopic(topic)
+    b-->>e: candidates
+  else All topics
+    p->>e: startReview()
+    e->>b: getAll()
+    b-->>e: candidates
+  end
+  e->>e: startReviewQuestions(candidates)
+  activate e
+  e->>pr: getReviewQuestionIds()
+  pr-->>e: pending IDs
+  loop each pending candidate
+    e->>lp: reviewPriority(id)
+    activate lp
+    lp-->>e: 0 = confident mistake, 1 = other
+    deactivate lp
+  end
+  e->>e: start(sorted pending, true)
+  deactivate e
+  deactivate e
+  p->>p: showQuestion()
+  deactivate p
+  deactivate p
+  f->>f: tabs.setSelectedComponent(practice)
+  deactivate f
+  deactivate h
+  alt no pending mistakes
+    p-->>S: "No more pending mistakes in this round"
+  else pending mistakes exist
+    loop each review question
+      S->>p: answer (optional hint) and submit
+      Note over p,pr: ref SD-06 with reviewMode = true
+      Note over pr,lp: correct answer without a hint<br/>removes the ID from the pending list
+    end
+  end

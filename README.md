@@ -6,11 +6,18 @@ static vs. instance members, and object references.
 
 ## Run
 
-Requirements: JDK 17 or 21, Maven 3.9+, and a graphical desktop.
+Requirements: JDK 17 or newer and a graphical desktop.
 
 ```sh
-mvn clean verify
+mvn clean verify                                   # build and run 121 tests
 java -jar target/tutormind-0.1.0-SNAPSHOT.jar
+```
+
+Without Maven:
+
+```sh
+mkdir -p out && javac -d out $(find src/main/java -name "*.java")
+java -cp out tutormind.Main
 ```
 
 If needed, select JDK 17 on macOS before building:
@@ -22,12 +29,13 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 ## How it works
 
+- The **Main Menu** offers *Start practice*, *Review mistakes* and *View progress summary*.
 - Start with a 10-question diagnostic, two questions per topic. Hints and practice
   selection unlock after completion. Reopening resumes an unfinished diagnostic.
 - Choose recommended practice, a topic, weak-topic practice, or mistake review.
   Each topic has five multiple-choice and five true/false questions.
-- Select an answer and confidence level. Practice answers receive feedback and an
-  explanation. Diagnostic answers receive a receipt, with topic results at the end.
+- Select an answer and rate your confidence (required). Every answer receives
+  immediate feedback and an explanation; the diagnostic also shows topic results at the end.
 - Recommendations prioritize high-confidence mistakes and questions that still
   need independent practice. An uncertain correct answer can lead to a different
   question in the same topic. Each recommended round has at most 10 distinct questions.
@@ -52,13 +60,14 @@ src/main/java/tutormind/
   Main.java   Application entry point
   model/      Questions, attempts, confidence, and progress data
   core/       Question bank, practice rounds, and recommendation rules
-  ui/         Swing windows and panels
-  storage/    Local progress files and automatic saving
+  ui/         Main window, main menu, practice and progress views
+  storage/    ProgressRepository interface, file format and automatic saving
 src/test/     JUnit tests
 ```
 
 ## Documentation
 
+- [Final report (PDF)](docs/TutorMind_Report_Nanyi_Zhao.pdf)
 - [Tests and manual checks](docs/acceptance.md)
 - [UML diagrams and use cases](docs/uml/README.md)
 - [Question bank and answer key](docs/question-bank.md)

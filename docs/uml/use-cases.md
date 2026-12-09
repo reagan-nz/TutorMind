@@ -2,86 +2,77 @@
 
 ![Use case diagram](use-cases.svg)
 
-[PlantUML source](use-cases.puml). The diagram shows student learning goals.
-Loading, saving, clearing records, and handling save errors are supporting system
-flows, so they are documented in the sequence diagrams rather than listed as
-separate user goals. Optional Hint extends a practice/review session before
-submission and is unavailable during the diagnostic.
+The Student is the only actor. Startup, loading and automatic saving are supporting system flows
+(SD-08, SD-09), not student goals. Buttons such as *Next question* are steps inside a use case.
 
-## UC-01 — Complete the initial diagnostic
+## UC-01 Complete initial diagnostic
 
-- **Trigger:** The student opens TutorMind with an incomplete diagnostic.
-- **Preconditions:** Startup has loaded or initialized the local profile.
-- **Flow:** Show the next unanswered question, collect an answer and confidence,
-  record and automatically save it, then advance. The final submission shows
-  first-assessment topic scores and unlocks practice, regardless of score.
-- **Alternatives:** A blank answer creates no record. Hints and ordinary practice
-  controls remain disabled. Reopening resumes the next missing question. A storage
-  error is shown without dropping the in-memory attempt.
-- **Result:** Ten fixed diagnostic attempts can be resumed. Their results remain
-  separate from later practice for the diagnostic summary. Immediate per-question
-  explanations are withheld in this mode.
+| UC Reference Name/Number | **UC-01 Complete initial diagnostic** |
+|---|---|
+| Overview | On first use, the student answers a fixed diagnostic of 10 questions (the first two of every topic). Each answer needs a confidence rating; hints are disabled. After each submission the result and the explanation are shown. When all 10 are answered, per-topic scores are shown and the other practice modes unlock. Closing the program resumes at the next unanswered question. |
+| Related use cases | «include» UC-06. Must be completed before UC-02, UC-03 and UC-04. |
+| Actors | Student |
+| Sequence diagram | [SD-01](SD01-diagnostic.svg) |
 
-## UC-02 — Practice Java/OOP questions
+## UC-02 Practice questions by topic
 
-- **Trigger:** The student starts Standard or Weak Topics practice, optionally
-  selecting a topic.
-- **Preconditions:** The initial diagnostic is complete.
-- **Flow:** Build a round, answer each question with a confidence rating, optionally
-  view a hint, receive immediate feedback, and advance. Standard practice uses the
-  bank or selected topic. Weak Topics orders unseen topics before lower-accuracy
-  topics and disables the topic picker.
-- **Alternatives:** Invalid or missing answers create no record. Duplicate
-  submissions are blocked. Changing mode/restarting discards unsubmitted input but
-  retains saved attempts. An exhausted round has no active question.
-- **Result:** Each submitted attempt updates shared history, summary statistics,
-  and automatic local saving. See [SD-03](03-answer-and-hint.svg).
+| UC Reference Name/Number | **UC-02 Practice questions by topic** |
+|---|---|
+| Overview | The student chooses Standard practice for one topic or all topics, or Weak topics first (topics with no attempts first, then lowest accuracy). The system builds a round and presents the questions one by one. |
+| Related use cases | «include» UC-06; UC-07 may extend each answer. Requires UC-01. |
+| Actors | Student |
+| Sequence diagram | [SD-02](SD02-practice.svg) |
 
-## UC-03 — Follow recommended practice
+## UC-03 Follow recommended practice
 
-- **Trigger:** The student starts Recommended practice.
-- **Preconditions:** The initial diagnostic is complete; otherwise the panel
-  redirects to it.
-- **Flow:** Rank high-confidence mistakes, other pending mistakes, hint-assisted
-  successes, and uncertain unhinted successes. Fill remaining places from unseen
-  or weaker topics, preferring unattempted questions and topic variety. Keep up to
-  ten questions with visible reasons, then answer them as in UC-02.
-- **Alternatives:** If there are no targeted questions, the round uses eligible
-  filler questions. A running round is not reordered after each answer; a new round
-  recalculates it.
-- **Result:** A short practice round reflects the history at the time it starts.
-  See [SD-04](04-recommended-practice.svg).
+| UC Reference Name/Number | **UC-03 Follow recommended practice** |
+|---|---|
+| Overview | The system builds a round of at most 10 questions: high-confidence mistakes, other pending mistakes, hint-assisted successes, unsure correct answers, then unattempted questions from weaker topics. The reason for each question is shown. |
+| Related use cases | «include» UC-06; UC-07 may extend each answer. Requires UC-01. |
+| Actors | Student |
+| Sequence diagram | [SD-03](SD03-recommended.svg) |
 
-## UC-04 — Review mistakes
+## UC-04 Review mistakes
 
-- **Trigger:** The student starts Mistake Review, optionally filtered by topic.
-- **Preconditions:** The initial diagnostic is complete.
-- **Flow:** Derive pending question IDs from attempt history, prioritize
-  high-confidence mistakes, and present each question once. Record and save review
-  attempts with immediate feedback.
-- **Alternatives:** Empty review shows an empty/completed state. Wrong answers stay
-  pending; hinted success leaves an existing mistake pending; a correct answer
-  without a hint clears it. Save errors keep the attempt in memory and report the
-  unsaved state.
-- **Result:** The review list is derived again from history when requested; old
-  attempts are retained. See [SD-05](05-mistake-review.svg).
+| UC Reference Name/Number | **UC-04 Review mistakes** |
+|---|---|
+| Overview | The student reviews pending mistakes, optionally for one topic; high-confidence mistakes come first. A mistake stays pending until answered correctly without a hint. |
+| Related use cases | «include» UC-06 (review attempts); UC-07 may extend each answer. Requires UC-01. |
+| Actors | Student |
+| Sequence diagram | [SD-04](SD04-review.svg) |
 
-## UC-05 — View progress
+## UC-05 View progress summary
 
-- **Trigger:** The student opens Progress.
-- **Preconditions:** TutorMind has started; empty or incomplete history is allowed.
-- **Flow:** Read the shared profile and show overall/topic performance, confident
-  mistakes, diagnostic results, recommendation reasons, and attempt history.
-- **Alternatives:** Empty history shows no data; long content can be scrolled. The
-  view is read-only and does not submit an answer or reset the current question.
-- **Result:** The student can see the basis for review and recommendations.
-  Accuracy describes recorded answers, not measured mastery.
+| UC Reference Name/Number | **UC-05 View progress summary** |
+|---|---|
+| Overview | Shows overall accuracy, a per-topic table, pending mistakes, diagnostic results, current priorities with reasons and the full attempt history. Read-only. |
+| Related use cases | None in the diagram; displays data produced through UC-06. |
+| Actors | Student |
+| Sequence diagram | [SD-05](SD05-progress.svg) |
 
-## Supporting flows
+## UC-06 Answer question and rate confidence
 
-Starting TutorMind restores saved attempts before selecting the diagnostic or
-recommended practice. Each valid submission is saved automatically. The app also
-offers an explicit, confirmed Clear All action and a retry after save failure.
-These are supporting controls rather than standalone student learning goals;
-their state changes are shown in [SD-01](01-startup-restore.svg),
-[SD-06](06-automatic-save.svg), and [SD-07](07-clear-history.svg).
+| UC Reference Name/Number | **UC-06 Answer question and rate confidence** |
+|---|---|
+| Overview | The student selects an answer and a confidence level and submits. Missing input creates no record. The question validates, normalizes and grades the answer polymorphically; an Attempt is recorded; the result and explanation are shown; progress is saved automatically. |
+| Related use cases | Included by UC-01 to UC-04. Extended by UC-07. |
+| Actors | Student |
+| Sequence diagram | [SD-06](SD06-answer.svg) |
+
+## UC-07 Request hint
+
+| UC Reference Name/Number | **UC-07 Request hint** |
+|---|---|
+| Overview | Before submitting, the student may show the pre-written hint. The attempt is marked hint-assisted and does not clear a pending mistake. Not available in the diagnostic. |
+| Related use cases | «extend» UC-06, condition: not in the initial diagnostic. |
+| Actors | Student |
+| Sequence diagram | [SD-06](SD06-answer.svg) |
+
+## UC-08 Clear learning records
+
+| UC Reference Name/Number | **UC-08 Clear learning records** |
+|---|---|
+| Overview | After confirmation the system saves an empty history file first and then clears memory, so a failed save loses nothing. Practice returns to a fresh diagnostic. Declining changes nothing. |
+| Related use cases | None in the diagram; afterwards the student starts again with UC-01. |
+| Actors | Student |
+| Sequence diagram | [SD-07](SD07-clear.svg) |

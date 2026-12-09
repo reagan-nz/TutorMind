@@ -1,0 +1,69 @@
+sequenceDiagram
+  actor S as Student
+  participant p as panel:PracticePanel
+  participant lp as plan:LearningPlan
+  participant e as engine:TutorEngine
+  participant b as bank:QuestionBank
+  participant pr as profile:StudentProfile
+  participant q as question:Question
+  S->>p: choose Mode and Topic
+  activate p
+  p->>p: startRound()
+  activate p
+  p->>lp: diagnosticComplete()
+  activate lp
+  lp-->>p: true
+  deactivate lp
+  alt Mode = "Weak topics first"
+    p->>e: startWeakTopics()
+    activate e
+    e->>lp: weakTopicOrder()
+    activate lp
+    loop each Topic
+      lp->>pr: getTopicProgress(topic)
+      pr-->>lp: TopicProgress
+    end
+    lp-->>e: topics (unseen first, then lowest accuracy)
+    deactivate lp
+    loop each Topic in that order
+      e->>b: getByTopic(topic)
+      b-->>e: questions
+    end
+    e->>e: start(questions, false)
+    deactivate e
+  else Mode = "Standard practice" and a Topic is selected
+    p->>e: startTopic(topic)
+    activate e
+    e->>b: getByTopic(topic)
+    b-->>e: questions
+    e->>e: start(questions, false)
+    deactivate e
+  else Mode = "Standard practice" and "All topics"
+    p->>e: startAll()
+    activate e
+    e->>b: getAll()
+    b-->>e: questions
+    e->>e: start(questions, false)
+    deactivate e
+  end
+  p->>p: showQuestion()
+  activate p
+  p->>e: getCurrentQuestion()
+  activate e
+  e-->>p: Optional of Question
+  deactivate e
+  p->>q: getAnswerKeys()
+  activate q
+  q-->>p: keys
+  deactivate q
+  loop each key
+    p->>q: getChoiceLabel(key)
+    activate q
+    q-->>p: label
+    deactivate q
+  end
+  deactivate p
+  deactivate p
+  p-->>S: show question, choices and confidence menu
+  deactivate p
+  Note over S,q: The student then answers each question as in SD-06

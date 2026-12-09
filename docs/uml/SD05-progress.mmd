@@ -1,0 +1,52 @@
+sequenceDiagram
+  actor S as Student
+  participant h as home:HomePanel
+  participant f as frame:MainFrame
+  participant pp as progress:ProgressPanel
+  participant pr as profile:StudentProfile
+  participant lp as plan:LearningPlan
+  S->>h: click "View progress summary"
+  activate h
+  h->>f: onProgress.run() → openProgress()
+  activate f
+  f->>f: tabs.setSelectedComponent(progress)
+  f->>pp: refresh()
+  activate pp
+  pp->>pr: getOverallProgress()
+  activate pr
+  pr-->>pp: TopicProgress
+  deactivate pr
+  pp->>pr: getAttemptHistory()
+  activate pr
+  pr-->>pp: attempts
+  deactivate pr
+  pp->>pr: getReviewQuestionIds()
+  activate pr
+  pr-->>pp: pending IDs
+  deactivate pr
+  pp->>lp: diagnosticSummary()
+  activate lp
+  lp-->>pp: diagnostic scores
+  deactivate lp
+  pp->>lp: diagnosticComplete()
+  activate lp
+  lp-->>pp: complete?
+  deactivate lp
+  opt diagnostic complete
+    pp->>lp: recommendations()
+    activate lp
+    lp-->>pp: priorities with reasons
+    deactivate lp
+  end
+  loop each Topic
+    pp->>pr: getTopicProgress(topic)
+    activate pr
+    pr-->>pp: TopicProgress
+    deactivate pr
+  end
+  deactivate pp
+  f->>h: refresh()
+  f->>f: refreshStatus()
+  deactivate f
+  deactivate h
+  pp-->>S: overall and per-topic accuracy, confident mistakes, priorities, history

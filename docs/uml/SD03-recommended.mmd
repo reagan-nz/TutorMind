@@ -1,0 +1,57 @@
+sequenceDiagram
+  actor S as Student
+  participant p as panel:PracticePanel
+  participant e as engine:TutorEngine
+  participant lp as plan:LearningPlan
+  participant pr as profile:StudentProfile
+  participant b as bank:QuestionBank
+  S->>p: click "Start recommended practice"
+  activate p
+  p->>p: startRecommendedPractice()
+  activate p
+  p->>p: startRound()
+  p->>lp: diagnosticComplete()
+  activate lp
+  lp-->>p: complete?
+  deactivate lp
+  alt diagnostic not complete
+    p->>e: startDiagnostic()
+    Note over p,e: continues as SD-01
+  else diagnostic complete
+    p->>e: startRecommended()
+    activate e
+    e->>lp: recommendations()
+    activate lp
+    lp->>pr: getAttemptHistory()
+    pr-->>lp: attempts
+    lp->>pr: getReviewQuestionIds()
+    pr-->>lp: pending mistake IDs
+    lp->>b: getAll()
+    b-->>lp: all questions
+    loop each pending mistake
+      lp->>lp: reviewPriority(id)
+    end
+    lp->>lp: add hinted / unsure answers
+    lp->>lp: weakTopicOrder()
+    loop each Topic in weak order
+      lp->>b: getByTopic(topic)
+      b-->>lp: questions
+    end
+    lp-->>e: List of Recommendation (at most 10)
+    deactivate lp
+    e->>e: start(questions, false)
+    deactivate e
+    p->>p: showQuestion()
+    p->>e: getCurrentQuestion()
+    activate e
+    e-->>p: question
+    deactivate e
+    p->>e: getRecommendationReason()
+    activate e
+    e-->>p: reason
+    deactivate e
+    p-->>S: show question and why it was chosen
+  end
+  deactivate p
+  deactivate p
+  Note over S,b: Each question is then answered as in SD-06

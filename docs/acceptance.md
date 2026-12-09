@@ -12,8 +12,10 @@ mvn -Djava.awt.headless=true clean verify
 | StudentProfileTest | Immutable history, derived counts and pending-review rules. |
 | TutorEngineTest, TutorFeaturesTest | Round progression, duplicate submission, hints and review. |
 | LearningPlanTest | Diagnostic resume, recommendation priorities, reasons and unique questions. |
-| ProgressSessionTest, ProgressManagerTest, AutoSaveStoreTest | Save/load, old file format, invalid files, failed writes, reset and writer locks. |
-| PracticePanelTest, ProgressPanelTest | Swing control state, feedback, diagnostic unlock, view refresh and statistics. |
+| ProgressSessionTest, ProgressManagerTest, AutoSaveStoreTest | Save/load, repository abstraction, old file format, invalid files, failed writes, reset and writer locks. |
+| HomePanelTest, PracticePanelTest, ProgressPanelTest | Main menu actions, required confidence, explanations, Swing control state, diagnostic unlock and statistics. |
+
+All 121 tests pass.
 
 Panel tests run on Swing's event thread without opening a frame. File tests use
 temporary folders. Actual windows and dialogs are checked separately below.
@@ -26,8 +28,10 @@ Use a separate folder when testing reset or file errors:
 java -Dtutormind.dataDir=/absolute/test-folder -jar target/tutormind-0.1.0-SNAPSHOT.jar
 ```
 
-1. **Start fresh.** Check that diagnostic mode locks Hint and normal practice
-   controls. Submit without an answer: no attempt should be recorded.
+1. **Start fresh.** The Main Menu appears first. Click *Start practice*: diagnostic
+   mode locks Hint and normal practice controls. Submit without an answer or without
+   a confidence rating: no attempt should be recorded. A submitted answer shows the
+   explanation.
 2. **Resume.** For ENC-01, choose A with VERY_SURE and submit. Close and reopen.
    The app should resume with ENC-02 without repeating the first record.
 3. **Finish diagnostic.** Complete all ten questions. Check topic results and

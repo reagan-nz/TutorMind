@@ -1,0 +1,39 @@
+sequenceDiagram
+  actor S as Student
+  participant p as panel:PracticePanel
+  participant f as frame:MainFrame
+  participant st as store:AutoSaveStore
+  participant ss as session:ProgressSession
+  participant pr as profile:StudentProfile
+  participant r as repository:ProgressRepository
+  p->>f: onAttempt.run() → saveNow()
+  activate f
+  f->>st: save()
+  activate st
+  st->>ss: save(file)
+  activate ss
+  ss->>pr: getAttemptHistory()
+  activate pr
+  pr-->>ss: snapshot
+  deactivate pr
+  ss->>r: save(target, snapshot)
+  activate r
+  r->>r: write temp file, atomic move
+  alt write succeeds
+    r-->>ss: saved
+    deactivate r
+    ss-->>st: saved
+    deactivate ss
+    st-->>f: saved
+    deactivate st
+    f->>f: refreshStatus()
+    f-->>S: "Progress saved automatically"
+  else IOException
+    f->>f: showFailure(exception)
+    f-->>S: "NOT SAVED", Retry save enabled
+    opt student clicks "Retry save"
+      S->>f: click "Retry save"
+      f->>f: saveNow()
+    end
+  end
+  deactivate f

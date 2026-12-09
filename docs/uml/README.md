@@ -1,43 +1,33 @@
 # Design diagrams
 
-Start with the use cases, class diagram, and answer-submission sequence. The other
-sequences explain diagnostic, recommendation, review, and storage behavior.
+All diagrams match the current code: every sequence-diagram message is a real
+method call, and every class-diagram member exists in the Java source. The final
+report (`../TutorMind_Report_Nanyi_Zhao.pdf`) contains the same diagrams.
 
-| Diagram | Description | Editable source |
+| Diagram | File | Description |
 |---|---|---|
-| [Use cases](use-cases.svg) | [Five student learning goals](use-cases.md) | [PlantUML](use-cases.puml) |
-| [Classes](classes.svg) | [Class responsibilities](classes.md) | [PlantUML](classes.puml) |
-| [SD-03: Answer and Hint](03-answer-and-hint.svg) | Validation, grading, recording and feedback | [PlantUML](03-answer-and-hint.puml) |
-| [SD-02: Diagnostic](02-diagnostic.svg) | Initial assessment, resume and completion | [PlantUML](02-diagnostic.puml) |
-| [SD-04: Recommendations](04-recommended-practice.svg) | Priorities and a fixed question round | [PlantUML](04-recommended-practice.puml) |
-| [SD-05: Mistake review](05-mistake-review.svg) | Pending mistakes and independent correction | [PlantUML](05-mistake-review.puml) |
-| [SD-01: Startup](01-startup-restore.svg) | Load saved progress and handle errors | [PlantUML](01-startup-restore.puml) |
-| [SD-06: Save](06-automatic-save.svg) | Automatic save, failure and retry | [PlantUML](06-automatic-save.puml) |
-| [SD-07: Clear](07-clear-history.svg) | Confirm reset and save before clearing memory | [PlantUML](07-clear-history.puml) |
+| Use cases | [use-cases.svg](use-cases.svg) | 8 use cases, «include» and «extend» relations — [descriptions](use-cases.md) |
+| Classes | [CD0](CD0-packages.svg) … [CD7](CD7-panels.svg) | Package overview and full class diagrams — [notes](classes.md) |
+| Sequences | [SD01](SD01-diagnostic.svg) … [SD09](SD09-save.svg) | One per use case plus startup and saving — [notes](sequences.md) |
 
-Open an SVG directly to zoom. [Sequence notes](sequences.md) connect the diagrams
-to Java methods. [Proposal comparison](../proposal-coverage.md) records the design changes.
+## Notation
 
-## Reading the diagrams
+- Use cases: stick-figure actor, named system boundary, solid associations, dashed
+  «include» (base → included) and «extend» (extending → base, with condition).
+- Sequences: `object:Class` lifeline heads (underlined), activation bars, solid
+  synchronous calls, dashed returns, and `alt` / `opt` / `loop` frames with guards.
+- Classes: `+ - # ~` visibility, underlined static members, italic abstract
+  members, hollow triangles for inheritance (solid) and realization (dashed),
+  filled diamonds for composition, open arrows for associations (solid) and
+  dependencies (dashed). Grey name-only boxes are classes detailed in another diagram.
 
-Student is modeled as an actor. The use case diagram focuses on learning goals;
-startup, reset, and save retry are supporting flows. Sequence diagrams use
-activation bars and `opt`, `alt`, and `loop` where the implementation branches or
-repeats. Optional hints extend practice and review, but are unavailable during the
-diagnostic. Shared objects use associations; owned panels and storage objects use
-composition. Record components are immutable.
-
-Sequence participants show class roles. Routine constructors, repeated getters and
-collection operations are grouped. Engine methods create their own LearningPlan
-objects using the shared question bank and profile. Review uses PracticePanel;
-there is no separate ReviewPanel or HomePanel.
-
-## Updating the images
-
-The diagrams use PlantUML 1.2025.10 with its Java layout engines. From the repository root:
+## Regenerating
 
 ```sh
-java -Djava.awt.headless=true -jar /path/to/plantuml-1.2025.10.jar -tsvg docs/uml/*.puml
+cd docs/uml
+python3 src/class_diagrams.py        # needs Graphviz (dot)
+python3 src/use_case_diagram.py
+for f in SD*.mmd; do mmdc -c src/mermaid-config.json -i "$f" -o "${f%.mmd}.svg"; done   # Mermaid CLI
 ```
 
-PlantUML is only needed to edit/render the diagrams, not to run TutorMind.
+The sequence SVGs were post-processed to underline the `object:Class` heads.

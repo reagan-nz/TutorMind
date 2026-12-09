@@ -1,0 +1,59 @@
+sequenceDiagram
+  actor S as Student
+  participant h as home:HomePanel
+  participant f as frame:MainFrame
+  participant p as panel:PracticePanel
+  participant lp as plan:LearningPlan
+  participant e as engine:TutorEngine
+  participant b as bank:QuestionBank
+  participant pr as profile:StudentProfile
+  S->>h: click "Start practice"
+  activate h
+  h->>f: onPractice.run() → openPractice()
+  activate f
+  f->>p: startRecommendedPractice()
+  activate p
+  p->>p: startRound()
+  activate p
+  p->>lp: diagnosticComplete()
+  activate lp
+  lp->>lp: remainingDiagnostic()
+  activate lp
+  lp->>pr: getAttemptHistory()
+  pr-->>lp: attempts
+  lp->>lp: diagnosticQuestions()
+  lp->>b: getDiagnosticSet()
+  b-->>lp: 10 questions (2 per Topic)
+  deactivate lp
+  lp-->>p: false
+  deactivate lp
+  p->>e: startDiagnostic()
+  activate e
+  e->>e: remainingDiagnostic() via new LearningPlan
+  e->>e: start(questions, false)
+  deactivate e
+  p->>p: showQuestion()
+  deactivate p
+  deactivate p
+  f->>f: tabs.setSelectedComponent(practice)
+  deactivate f
+  deactivate h
+  loop each remaining diagnostic question
+    S->>p: choose answer, rate confidence, click "Submit answer"
+    activate p
+    Note over p,pr: ref SD-06 Answer question and rate confidence (hints are disabled here)
+    p-->>S: "Answer recorded." + correct/incorrect + explanation
+    deactivate p
+    S->>p: click "Next question"
+    activate p
+    p->>e: nextQuestion()
+    p->>p: showQuestion()
+    deactivate p
+  end
+  p->>lp: diagnosticSummary()
+  activate lp
+  lp->>pr: getAttemptHistory()
+  pr-->>lp: attempts
+  lp-->>p: scores by Topic
+  deactivate lp
+  p-->>S: show diagnostic results and unlock practice modes

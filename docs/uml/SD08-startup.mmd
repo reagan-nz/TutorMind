@@ -1,0 +1,44 @@
+sequenceDiagram
+  actor S as Student
+  participant m as Main
+  participant f as frame:MainFrame
+  participant st as store:AutoSaveStore
+  participant ss as session:ProgressSession
+  participant pm as manager:ProgressManager
+  participant pr as profile:StudentProfile
+  S->>m: launch TutorMind
+  activate m
+  m->>f: «create» new MainFrame()
+  activate f
+  f->>f: new StudentProfile(), QuestionBank.createDefault()
+  f->>st: «create» new AutoSaveStore(file, profile, new ProgressManager(bank))
+  activate st
+  st->>ss: «create» new ProgressSession(profile, repository)
+  deactivate st
+  f->>st: open()
+  activate st
+  st->>st: acquire progress.lock
+  opt progress file exists
+    st->>ss: load(file)
+    activate ss
+    ss->>pm: load(source)
+    activate pm
+    pm->>pm: validate file
+    pm-->>ss: attempts
+    deactivate pm
+    ss->>pr: replaceAttempts(attempts)
+    activate pr
+    deactivate pr
+    deactivate ss
+  end
+  st-->>f: opened
+  deactivate st
+  opt file could not be read and student confirms reset
+    f->>st: clear()
+    Note over f,st: see SD-07
+  end
+  f->>f: «create» the three panels
+  f->>f: add the three tabs
+  f-->>S: show Main Menu
+  deactivate f
+  deactivate m

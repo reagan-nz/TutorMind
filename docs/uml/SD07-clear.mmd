@@ -1,0 +1,47 @@
+sequenceDiagram
+  actor S as Student
+  participant f as frame:MainFrame
+  participant st as store:AutoSaveStore
+  participant ss as session:ProgressSession
+  participant r as repository:ProgressRepository
+  participant pr as profile:StudentProfile
+  participant p as panel:PracticePanel
+  participant pp as progress:ProgressPanel
+  participant h as home:HomePanel
+  S->>f: click "Clear all learning records"
+  activate f
+  f-->>S: confirmation dialog
+  alt student declines
+    Note over f,st: nothing changes
+  else student confirms
+    f->>st: clear()
+    activate st
+    st->>ss: clear(file)
+    activate ss
+    ss->>r: save(target, empty list)
+    activate r
+    r-->>ss: file replaced
+    deactivate r
+    ss->>pr: replaceAttempts(empty list)
+    activate pr
+    deactivate pr
+    ss-->>st: done
+    deactivate ss
+    st-->>f: done
+    deactivate st
+    alt save failed (IOException)
+      f->>f: showFailure(exception)
+      Note over f,pr: memory and file stay unchanged
+    else cleared
+      f->>p: resetAfterLoad()
+      activate p
+      p->>p: startRound()
+      deactivate p
+      f->>pp: refresh()
+      f->>h: refresh()
+      f->>f: tabs.setSelectedComponent(practice)
+      f->>f: refreshStatus()
+      f-->>S: a fresh diagnostic is shown
+    end
+  end
+  deactivate f

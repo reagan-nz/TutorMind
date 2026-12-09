@@ -1,40 +1,29 @@
-# Proposal comparison
+# Proposal coverage
 
-Comparison of the approved **TutorMind: Rule-based Tutor** proposal with runtime
-version `41cb4a6`. Personal information from the proposal is not included here.
+How each item of the approved **TutorMind: Rule-based Tutor** proposal is implemented.
 
 | ID | Proposal item | Implementation |
 |---|---|---|
-| P01 | Java Swing application | MainFrame with Practice and Progress tabs. |
-| P02 | Five foundational Java/OOP topics | All five Topics, with ten questions each. |
-| P03 | Local questions: concepts, code output and error detection | QuestionBank and ExtraQuestions; examples include POL-01, REF-03, STA-09 and POL-05. |
-| P04 | Multiple-choice and true/false | Two Question subclasses; 25 questions of each type. |
-| P05 | Optional hints before answering | Available in practice and review; **disabled during diagnostic**. |
-| P06 | Immediate explanations after submission | Available in practice and review; **diagnostic shows a receipt and later topic results, not each explanation**. |
-| P07 | Confidence tracking | Each Attempt records confidence; recommendations distinguish uncertain success and high-confidence mistakes. |
-| P08 | Practice based on topic performance | Weak-topic ordering and LearningPlan recommendations use profile statistics. |
-| P09 | Targeted mistake review | Pending IDs are derived from history; an independent correct answer resolves a mistake. |
-| P10 | Overall and per-topic summary | Progress displays accuracy, confident mistakes, history and recommendation reasons. |
-| P11 | Local save/load | Automatic startup loading and per-answer saving. Review state is reconstructed from history. |
-| P12 | Abstract Question hierarchy | Question defines validation/grading; the two subclasses implement it. |
-| P13 | StudentProfile encapsulation | Private history with derived TopicProgress snapshots and review IDs. |
-| P14 | Separate tutoring and storage responsibilities | QuestionBank, TutorEngine, LearningPlan and ProgressManager share these responsibilities. |
-| P15 | Main menu, practice/review and progress views | Practice/review share one panel; Progress has its own tab. **There is no separate Main Menu view.** |
-| P16 | Use cases, sequences and class diagram | Included in the [UML documentation](uml/README.md). |
-| P17 | Functional program and incremental GitHub history | Runnable Maven project and development commits. |
+| P01 | Java Swing program | `MainFrame` with three views. |
+| P02 | Foundational topics: Encapsulation, Inheritance, Polymorphism, Static vs. Instance, Object References | `Topic`; ten questions per topic (50 in total). |
+| P03 | Local question bank: conceptual, code-output prediction, error detection | `QuestionBank`, `ExtraQuestions` (e.g. POL-01, REF-03, STA-09, POL-05); code examples are compile-checked by `ConceptExamplesTest`. |
+| P04 | Multiple-choice and true/false questions | Abstract `Question` with `MultipleChoiceQuestion` and `TrueFalseQuestion` (25 each). |
+| P05 | Optional pre-written hints before answering | `TutorEngine.showHint()` in all practice and review modes (not in the short diagnostic baseline). |
+| P06 | Immediate conceptual explanations upon submission | `PracticePanel.submit()` shows the result and explanation after every answer, diagnostic included. |
+| P07 | Confidence rating before submitting | `Confidence`; the panel requires a rating before an `Attempt` is recorded. |
+| P08 | Per-topic tracking; more practice in weaker areas | `StudentProfile.getTopicProgress()`, `LearningPlan.weakTopicOrder()`, recommended practice. |
+| P09 | Mistake log for targeted review | `StudentProfile.getReviewQuestionIds()`, `TutorEngine.startReview(...)`. |
+| P10 | Overall and per-topic performance breakdown | `ProgressPanel`; summary line on `HomePanel`. |
+| P11 | Save and load progress locally | `ProgressRepository`, `ProgressManager`, `ProgressSession`, `AutoSaveStore`. |
+| P12 | Question hierarchy (inheritance and polymorphism) | `Question` defines prompt, topic, hint, explanation and abstract evaluation methods. |
+| P13 | StudentProfile encapsulates topic progress, attempts and review list | Private attempt history; `TopicProgress` and the review list are derived from it. |
+| P14 | QuestionBank, TutorEngine, ProgressManager responsibilities | As proposed; `LearningPlan` holds the selection rules used by `TutorEngine`. |
+| P15 | Separate views for main menu, practice/review sessions and progress summary | `HomePanel` (Main Menu), `PracticePanel`, `ProgressPanel`. |
+| P16 | Use case diagram with descriptions, sequence diagrams, class diagram | [UML documentation](uml/README.md) and the final report PDF. |
+| P17 | Functional implementation and traceable Git history | Maven project, 121 JUnit tests, incremental commits. |
 
-## Changes from the original plan
+## Additions beyond the proposal
 
-The later learning-loop design added an initial diagnostic, automatic saving,
-confirmed record clearing, and confidence-based recommendations. The diagnostic
-restrictions and lack of a separate Main Menu are differences from the original
-wording, not missing details in the diagrams.
-
-The implementation also derives statistics and review state from attempts instead
-of storing duplicate counters/lists. LearningPlan handles selection rules so the
-engine can concentrate on the current round. The bank remains embedded in Java;
-an external editor was not promised in the proposal.
-
-The comparison describes the current design. It does not establish instructor
-approval of these changes. The original proposal and implementation should both
-be available when discussing them.
+- A 10-question diagnostic (two per topic) gives the first recommendations a baseline.
+- Recommended practice explains why each question was chosen.
+- Saving is automatic after every answer, with a Retry button if writing fails.
