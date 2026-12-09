@@ -14,8 +14,10 @@ public final class MainFrame extends JFrame {
     private final JLabel fileStatus = new JLabel();
     private final JButton retry = new JButton("Retry save");
     private final AutoSaveStore store;
+    private final HomePanel home;
     private final PracticePanel practice;
     private final ProgressPanel progress;
+    private final JTabbedPane tabs = new JTabbedPane();
 
     public MainFrame() throws IOException { this(AutoSaveStore.defaultPath()); }
 
@@ -36,13 +38,14 @@ public final class MainFrame extends JFrame {
                 store.clear();
             }
         } catch (IOException exception) { dispose(); throw exception; }
-        JTabbedPane tabs = new JTabbedPane();
         tabs.setName("mainTabs");
         progress = new ProgressPanel(profile, bank);
         practice = new PracticePanel(bank, profile, this::saveNow);
+        home = new HomePanel(profile, this::openPractice, this::openReview, this::openProgress);
+        tabs.addTab("Main Menu", home);
         tabs.addTab("Practice", practice);
         tabs.addTab("Progress", progress);
-        tabs.addChangeListener(e -> { progress.refresh(); refreshStatus(); });
+        tabs.addChangeListener(e -> { progress.refresh(); home.refresh(); refreshStatus(); });
         JPanel root = new JPanel(new BorderLayout(6, 6));
         JPanel tools = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
         JLabel automatic = new JLabel("Automatic progress saving");
@@ -65,7 +68,8 @@ public final class MainFrame extends JFrame {
                 store.clear();
                 practice.resetAfterLoad();
                 progress.refresh();
-                tabs.setSelectedIndex(0);
+                home.refresh();
+                tabs.setSelectedComponent(practice);
                 refreshStatus();
             } catch (IOException exception) { showFailure(exception); }
         });
@@ -82,6 +86,20 @@ public final class MainFrame extends JFrame {
         setMinimumSize(new java.awt.Dimension(760, 700));
         setLocationRelativeTo(null);
         refreshStatus();
+    }
+
+    private void openPractice() {
+        practice.startRecommendedPractice();
+        tabs.setSelectedComponent(practice);
+    }
+
+    private void openReview() {
+        practice.startMistakeReview();
+        tabs.setSelectedComponent(practice);
+    }
+
+    private void openProgress() {
+        tabs.setSelectedComponent(progress);
     }
 
     private boolean saveNow() {

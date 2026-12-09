@@ -59,6 +59,13 @@ public final class PracticePanel extends JPanel {
         hint.setName("hint");
         hintText.setName("hintText");
         confidence.setName("confidence");
+        confidence.setRenderer(new DefaultListCellRenderer() {
+            @Override public java.awt.Component getListCellRendererComponent(JList<?> list, Object value,
+                    int index, boolean selected, boolean focus) {
+                return super.getListCellRendererComponent(list, value == null ? "Rate your confidence" : value,
+                        index, selected, focus);
+            }
+        });
         submit.setName("submit");
         next.setName("next");
         feedback.setName("feedback");
@@ -111,10 +118,7 @@ public final class PracticePanel extends JPanel {
         summary.add(progress);
         add(summary, BorderLayout.SOUTH);
 
-        recommended.addActionListener(e -> {
-            if (mode.getSelectedIndex() != 3) mode.setSelectedIndex(3);
-            else startRound();
-        });
+        recommended.addActionListener(e -> startRecommendedPractice());
         mode.addActionListener(e -> startRound());
         hint.addActionListener(e -> {
             hintText.setText(engine.showHint());
@@ -159,11 +163,23 @@ public final class PracticePanel extends JPanel {
     /** A loaded profile invalidates the previous round's submission and hint state. */
     public void resetAfterLoad() { startRound(); }
 
+    /** Main-menu entry: recommended practice (or the diagnostic until it is complete). */
+    public void startRecommendedPractice() {
+        if (mode.getSelectedIndex() != 3) mode.setSelectedIndex(3);
+        else startRound();
+    }
+
+    /** Main-menu entry: review pending mistakes (or the diagnostic until it is complete). */
+    public void startMistakeReview() {
+        if (mode.getSelectedIndex() != 2) mode.setSelectedIndex(2);
+        else startRound();
+    }
+
     private void showQuestion() {
         for (JRadioButton choice : choices) group.remove(choice);
         choices.clear();
         answers.removeAll();
-        confidence.setSelectedItem(Confidence.NOT_SURE);
+        confidence.setSelectedIndex(-1);
         confidence.setEnabled(true);
         prompt.setRows(4);
         feedback.setText("");
@@ -175,7 +191,7 @@ public final class PracticePanel extends JPanel {
         topic.setEnabled(unlocked && mode.getSelectedIndex() != 1 && mode.getSelectedIndex() != 3);
         restart.setEnabled(unlocked);
         recommended.setEnabled(unlocked);
-        guidance.setText(diagnostic ? "First-time diagnostic: 2 questions per topic. No hints; progress resumes automatically."
+        guidance.setText(diagnostic ? "First-time diagnostic: 2 questions per topic. No hints; each answer shows an explanation."
                 : engine.getRecommendationReason());
         var current = engine.getCurrentQuestion();
         submit.setEnabled(current.isPresent());
@@ -199,12 +215,8 @@ public final class PracticePanel extends JPanel {
                     + (plan.diagnosticQuestions().size() - plan.remainingDiagnostic().size())
                     + " / " + plan.diagnosticQuestions().size() + " answered · " + q.getTopic());
             prompt.setText(q.getPrompt());
-            List<String> labels = q instanceof MultipleChoiceQuestion mc ? mc.getOptions() : List.of("True", "False");
-            for (int i = 0; i < labels.size(); i++) {
-                String answer = q instanceof MultipleChoiceQuestion ? String.valueOf((char) ('A' + i))
-                        : labels.get(i).toLowerCase(Locale.ROOT);
-                String label = q instanceof MultipleChoiceQuestion ? answer + ". " + labels.get(i) : labels.get(i);
-                JRadioButton button = new JRadioButton(label);
+            for (String answer : q.getAnswerKeys()) {
+                JRadioButton button = new JRadioButton(q.getChoiceLabel(answer));
                 button.setActionCommand(answer);
                 button.setName("answer-" + answer);
                 group.add(button);
@@ -222,14 +234,18 @@ public final class PracticePanel extends JPanel {
             feedback.setText("Select an answer before submitting. No attempt has been recorded.");
             return;
         }
+        if (confidence.getSelectedItem() == null) {
+            feedback.setText("Rate your confidence before submitting. No attempt has been recorded.");
+            return;
+        }
         Question q = engine.getCurrentQuestion().orElseThrow();
         Attempt attempt = engine.submitAnswer(group.getSelection().getActionCommand(),
                 (Confidence) confidence.getSelectedItem());
         if (engine.isDiagnosticMode()) position.setText("Diagnostic · "
                 + (plan.diagnosticQuestions().size() - plan.remainingDiagnostic().size())
                 + " / " + plan.diagnosticQuestions().size() + " answered · " + q.getTopic());
-        feedback.setText(engine.isDiagnosticMode() ? "Answer recorded. Results appear after the diagnostic." : (attempt.correct() ? "Correct!" : "Incorrect. Correct answer: " + q.getCorrectAnswer())
-                + "\n" + q.getExplanation());
+        String result = attempt.correct() ? "Correct!" : "Incorrect. Correct answer: " + q.getCorrectAnswer();
+        feedback.setText((engine.isDiagnosticMode() ? "Answer recorded. " : "") + result + "\n" + q.getExplanation());
         submit.setEnabled(false);
         hint.setEnabled(false);
         next.setEnabled(true);

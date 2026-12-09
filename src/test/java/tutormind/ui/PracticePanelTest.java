@@ -16,7 +16,11 @@ class PracticePanelTest {
         }
         return null;
     }
-    private void click(Container p, String name) { ((AbstractButton) find(p, name)).doClick(); }
+    /** Choosing an answer in these tests also rates confidence, which the panel requires. */
+    private void click(Container p, String name) {
+        ((AbstractButton) find(p, name)).doClick();
+        if (name.startsWith("answer-")) ((JComboBox<?>) find(p, "confidence")).setSelectedItem(Confidence.SOMEWHAT_SURE);
+    }
     private void completed(StudentProfile profile) {
         for (Question q : new LearningPlan(QuestionBank.createDefault(), profile).diagnosticQuestions()) {
             profile.recordAttempt(new Attempt(q.getId(), q.getTopic(), q.getCorrectAnswer(), true,
@@ -108,6 +112,48 @@ class PracticePanelTest {
             assertFalse(find(p, "hint").isEnabled());
             assertTrue(find(p, "submit").isEnabled());
             assertFalse(((JRadioButton) find(p, "answer-A")).isSelected());
+        });
+    }
+
+    @Test
+    void submissionRequiresAnExplicitConfidenceRating() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StudentProfile profile = new StudentProfile();
+            PracticePanel p = new PracticePanel(QuestionBank.createDefault(), profile);
+            assertNull(((JComboBox<?>) find(p, "confidence")).getSelectedItem());
+            ((AbstractButton) find(p, "answer-A")).doClick();
+            click(p, "submit");
+            assertTrue(profile.getAttemptHistory().isEmpty());
+            assertTrue(((JTextArea) find(p, "feedback")).getText().contains("confidence"));
+            ((JComboBox<?>) find(p, "confidence")).setSelectedItem(Confidence.VERY_SURE);
+            click(p, "submit");
+            assertEquals(Confidence.VERY_SURE, profile.getAttemptHistory().get(0).confidence());
+        });
+    }
+
+    @Test
+    void diagnosticAnswersShowTheConceptExplanationImmediately() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            QuestionBank bank = QuestionBank.createDefault();
+            PracticePanel p = new PracticePanel(bank, new StudentProfile());
+            click(p, "answer-A"); click(p, "submit");
+            String text = ((JTextArea) find(p, "feedback")).getText();
+            assertTrue(text.contains("Answer recorded"));
+            assertTrue(text.contains(bank.getById("ENC-01").orElseThrow().getExplanation()));
+        });
+    }
+
+    @Test
+    void menuEntryPointsOpenReviewAndRecommendedRounds() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            StudentProfile profile = new StudentProfile(); completed(profile);
+            profile.recordAttempt(new Attempt("POL-01", Topic.POLYMORPHISM, "A", false, Confidence.VERY_SURE));
+            PracticePanel p = new PracticePanel(QuestionBank.createDefault(), profile);
+            p.startMistakeReview();
+            assertEquals("Mistake review", ((JComboBox<?>) find(p, "mode")).getSelectedItem());
+            assertTrue(find(p, "submit").isEnabled());
+            p.startRecommendedPractice();
+            assertEquals("Recommended practice", ((JComboBox<?>) find(p, "mode")).getSelectedItem());
         });
     }
 
